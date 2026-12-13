@@ -12,7 +12,6 @@ permissions:
 
 jobs:
   build:
-    if: ${{ hashFiles('build.gradle') != '' }}
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -31,10 +30,11 @@ jobs:
           gradle-version: '8.1.1'
 
       - name: Build Forge mod
+        if: hashFiles('build.gradle') != ''
         run: gradle --no-daemon build --stacktrace
 
       - name: Upload built JARs
-        if: success()
+        if: success() && hashFiles('build.gradle') != ''
         uses: actions/upload-artifact@v4
         with:
           name: CityGrid-Forge-1.20.1
