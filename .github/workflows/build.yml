@@ -14,8 +14,18 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out source
+      - name: Check out repository
         uses: actions/checkout@v4
+
+      - name: Import source archive when present
+        shell: bash
+        run: |
+          archive="$(find . -maxdepth 1 -type f -name 'CityGrid-Mikhaylovsk-Forge-1.20.1-prep-v0.5.2-source.zip' -print -quit)"
+          if [ -n "$archive" ]; then
+            unzip -q "$archive" -d /tmp/citygrid-source
+            cp -a /tmp/citygrid-source/CityGrid-Forge-1.20.1/. .
+          fi
+          test -f build.gradle || { echo "build.gradle is missing. Upload the v0.5.2 source ZIP to the repository root."; exit 1; }
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
@@ -29,11 +39,10 @@ jobs:
           gradle-version: '8.1.1'
 
       - name: Build Forge mod
-        if: hashFiles('build.gradle') != ''
         run: gradle --no-daemon build --stacktrace
 
       - name: Upload built JARs
-        if: success() && hashFiles('build.gradle') != ''
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: CityGrid-Forge-1.20.1
