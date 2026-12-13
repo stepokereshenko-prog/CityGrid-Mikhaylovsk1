@@ -27,6 +27,26 @@ jobs:
           fi
           test -f build.gradle || { echo "build.gradle is missing. Upload the v0.5.2 source ZIP to the repository root."; exit 1; }
 
+      - name: Fix Java lambda capture in terrain probe
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("src/main/java/ru/citygrid/CityGridMod.java")
+          s = p.read_text(encoding="utf-8")
+          old = '        String biome = source.getLevel().getBiome(playerPos).unwrapKey()\n            .map(key -> key.location().toString()).orElse("unknown");\n        source.sendSuccess(() -> Component.literal('
+          new = '        String biome = source.getLevel().getBiome(playerPos).unwrapKey()\n            .map(key -> key.location().toString()).orElse("unknown");\n        final String demLineForMessage = demLine;\n        source.sendSuccess(() -> Component.literal('
+          if old not in s:
+              raise SystemExit("Expected terrain-probe block not found; refusing to alter source.")
+          s = s.replace(old, new, 1)
+          old_use = '                + " | " + demLine\n'
+          if old_use not in s:
+              raise SystemExit("Expected demLine lambda reference not found; refusing to alter source.")
+          s = s.replace(old_use, '                + " | " + demLineForMessage\n', 1)
+          p.write_text(s, encoding="utf-8")
+          PY
+          grep -n "demLineForMessage" src/main/java/ru/citygrid/CityGridMod.java
+
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
