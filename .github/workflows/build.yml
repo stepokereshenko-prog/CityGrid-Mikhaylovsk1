@@ -27,6 +27,14 @@ jobs:
           fi
           test -f build.gradle || { echo "build.gradle is missing. Upload the v0.5.2 source ZIP to the repository root."; exit 1; }
 
+      - name: Inspect CityGrid dependency metadata
+        shell: bash
+        run: |
+          echo "=== mods.toml ==="
+          grep -n -C 5 -E 'kogtyv_wom|\\[\\[dependencies\\.' src/main/resources/META-INF/mods.toml || true
+          echo "=== Direct WOM references in source ==="
+          grep -R -n -E 'kogtyv_wom|WorldOfMini|worldofmini|wom' src/main/java src/main/resources --exclude='*.png' || true
+
       - name: Fix Java lambda capture in terrain probe
         shell: bash
         run: |
