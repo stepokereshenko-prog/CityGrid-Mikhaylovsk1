@@ -35,6 +35,71 @@ jobs:
           echo "=== Direct WOM references in source ==="
           grep -R -n -E 'kogtyv_wom|WorldOfMini|worldofmini|wom' src/main/java src/main/resources --exclude='*.png' || true
 
+      - name: Remove accidental mandatory WOM dependency
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          p = Path("src/main/resources/META-INF/mods.toml")
+          s = p.read_text(encoding="utf-8")
+          parts = re.split(r"(?m)(?=^\\[\\[dependencies\\.)", s)
+          kept = []
+          removed = 0
+          for part in parts:
+              if re.search(r'(?m)^\\s*modId\\s*=\\s*["\\']kogtyv_wom["\\']\\s*        shell: bash
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("src/main/java/ru/citygrid/CityGridMod.java")
+          s = p.read_text(encoding="utf-8")
+          old = '        String biome = source.getLevel().getBiome(playerPos).unwrapKey()\n            .map(key -> key.location().toString()).orElse("unknown");\n        source.sendSuccess(() -> Component.literal('
+          new = '        String biome = source.getLevel().getBiome(playerPos).unwrapKey()\n            .map(key -> key.location().toString()).orElse("unknown");\n        final String demLineForMessage = demLine;\n        source.sendSuccess(() -> Component.literal('
+          if old not in s:
+              raise SystemExit("Expected terrain-probe block not found; refusing to alter source.")
+          s = s.replace(old, new, 1)
+          old_use = '                + " | " + demLine\n'
+          if old_use not in s:
+              raise SystemExit("Expected demLine lambda reference not found; refusing to alter source.")
+          s = s.replace(old_use, '                + " | " + demLineForMessage\n', 1)
+          p.write_text(s, encoding="utf-8")
+          PY
+          grep -n "demLineForMessage" src/main/java/ru/citygrid/CityGridMod.java
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.1.1'
+
+      - name: Build Forge mod
+        run: gradle --no-daemon build --stacktrace
+
+      - name: Upload built JARs
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: CityGrid-Forge-1.20.1
+          path: build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 14
+, part):
+                  removed += 1
+              else:
+                  kept.append(part)
+          if removed != 1:
+              raise SystemExit(f"Expected exactly one kogtyv_wom dependency block, found {removed}; no metadata changed.")
+          p.write_text("".join(kept), encoding="utf-8")
+          print("Removed one accidental mandatory kogtyv_wom dependency block.")
+          if "kogtyv_wom" in p.read_text(encoding="utf-8"):
+              raise SystemExit("kogtyv_wom still appears in mods.toml.")
+          PY
+
       - name: Fix Java lambda capture in terrain probe
         shell: bash
         run: |
