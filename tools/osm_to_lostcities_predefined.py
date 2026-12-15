@@ -132,17 +132,36 @@ def _segment_hits_chunk(a, b, gx, gz, half_width):
 
 
 def _all_features(data):
-    if data.get("format") != "citygrid-osm-v2":
-        raise ValueError("Expected input format 'citygrid-osm-v2'")
-    seen = set()
-    for tile in data.get("tiles", {}).values():
-        for feature in tile:
-            fid = feature.get("id")
-            key = (feature.get("kind"), fid) if fid is not None else (feature.get("kind"), id(feature))
-            if key in seen:
+    """Normalize both current OSM v2 tiles and the preserved v0.5 citygrid.city.v1 map."""
+    if data.get("format") == "citygrid-osm-v2":
+        source = (feature for tile in data.get("tiles", {}).values() for feature in tile)
+    elif data.get("schema") == "citygrid.city.v1" and isinstance(data.get("features"), list):
+        normalized = []
+        for feature in data["features"]:
+            kind = feature.get("kind")
+            raw_geometry = feature.get("geometry")
+            if kind not in {"building", "road"} or not raw_geometry:
                 continue
-            seen.add(key)
-            yield feature
+            normalized.append({
+                "id": f'{feature.get("osm_type", "osm")}/{feature.get("osm_id", "unknown")}',
+                "kind": kind,
+                "geometry": "Polygon" if kind == "building" else "LineString",
+                "coordinates": raw_geometry,
+                "tags": feature.get("tags", {}),
+                "footprint_area_blocks2": feature.get("footprint_area_blocks2"),
+            })
+        source = iter(normalized)
+    else:
+        raise ValueError("Expected 'citygrid-osm-v2' or 'citygrid.city.v1' input")
+
+    seen = set()
+    for feature in source:
+        fid = feature.get("id")
+        key = (feature.get("kind"), fid) if fid is not None else (feature.get("kind"), id(feature))
+        if key in seen:
+            continue
+        seen.add(key)
+        yield feature
 
 
 def export_predefined_city(data, center_chunk_x=0, center_chunk_z=0,
