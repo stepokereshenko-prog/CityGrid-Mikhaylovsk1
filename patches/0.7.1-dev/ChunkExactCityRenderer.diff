@@ -1,0 +1,16 @@
+--- a/src/main/java/ru/citygrid/map/ChunkExactCityRenderer.java
++++ b/src/main/java/ru/citygrid/map/ChunkExactCityRenderer.java
+@@
+     private static boolean isBoundary(ChunkExactCityPlan plan, int x, int z, int feature) {
++        // Treat chunk edges as exterior walls. Never query a neighbouring chunk here:
++        // this renderer must not force-load chunks or index outside the local 16x16 plan.
+         return x == 0 || x == 15 || z == 0 || z == 15
+-            || plan.buildings().sourceFeatureIndexAt(x - 1, z) != feature
+-            || plan.buildings().sourceFeatureIndexAt(x + 1, z) != feature
+-            || plan.buildings().sourceFeatureIndexAt(x, z - 1) != feature
+-            || plan.buildings().sourceFeatureIndexAt(x, z + 1) != feature;
++            || (x > 0 && plan.buildings().sourceFeatureIndexAt(x - 1, z) != feature)
++            || (x < 15 && plan.buildings().sourceFeatureIndexAt(x + 1, z) != feature)
++            || (z > 0 && plan.buildings().sourceFeatureIndexAt(x, z - 1) != feature)
++            || (z < 15 && plan.buildings().sourceFeatureIndexAt(x, z + 1) != feature);
+     }
