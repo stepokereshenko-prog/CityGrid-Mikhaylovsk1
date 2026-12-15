@@ -356,7 +356,7 @@ class OSMConverterTests(unittest.TestCase):
             "schema": "citygrid.city.v1",
             "features": [
                 {"osm_type": "way", "osm_id": "house-1", "kind": "building",
-                 "geometry": [[1, 1], [9, 1], [9, 9], [1, 9], [1, 1]],
+                 "geometry": [[17, 20], [25, 20], [25, 28], [17, 28], [17, 20]],
                  "closed": True, "tags": {"building": "house"}},
                 {"osm_type": "way", "osm_id": "road-1", "kind": "road",
                  "geometry": [[-20, 8], [40, 8]],
