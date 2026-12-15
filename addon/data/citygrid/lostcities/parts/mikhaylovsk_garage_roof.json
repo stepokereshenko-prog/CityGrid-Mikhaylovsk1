@@ -1,0 +1,25 @@
+{
+  "xsize": 16,
+  "zsize": 16,
+  "slices": [
+    [
+      "QQQQQQQQQQQQQQQQ",
+      "QQQQQQQQQQQQQQQQ",
+      "QQQQQQQQQQQQQQQQ",
+      "QQQQQQQQQQQQQQQQ",
+      "QQQQQQQQQQQQQQQQ",
+      "QQQQQQQQQQQQQQQQ",
+      "QQQQQQQQQQQQQQQQ",
+      "QQQQQQQQQQQQQQQQ",
+      "QQQQQQQQQQQQQQQQ",
+      "QQQQQQQQQQQQQQQQ",
+      "QQQQQQQQQQQQQQQQ",
+      "QQQQQQQQQQQQQQQQ",
+      "QQQQQQQQQQQQQQQQ",
+      "QQQQQQQQQQQQQQQQ",
+      "QQQQQQQQQQQQQQQQ",
+      "QQQQQQQQQQQQQQQQ"
+    ]
+  ],
+  "refpalette": "citygrid:mikhaylovsk"
+}
