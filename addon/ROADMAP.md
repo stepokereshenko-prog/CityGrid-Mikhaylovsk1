@@ -36,7 +36,9 @@ must not replace the terrain generator or create a separate flat world.
    - [x] Estimate road half-widths and report building-to-road clearance conflicts.
    - [x] Export buffered road-corridor strips for quarter-boundary segments.
    - [x] Detect overlapping building footprints within each quarter.
-   - [ ] Generate actual road corridor polygons, setbacks and collision-free placement envelopes.
+   - [x] Generate estimated road corridor strips along quarter boundaries.
+   - [x] Identify unoccupied quarter-interior patches for yard/garage planning.
+   - [ ] Refine open-space patches into exact yard and garage structure footprints.
    - [ ] Audit roundabouts, disconnected networks, road-width buffers and quarter geometry on the real city extract.
    - [ ] Replace tag-only Harmony inference with a verified district boundary polygon.
 
