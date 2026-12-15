@@ -393,6 +393,58 @@ def build_road_width_index(roads, cell_size=128.0):
     return {"segments": segments, "buckets": buckets, "cell_size": cell_size}
 
 
+def road_corridor_ring(a, b, half_width):
+    """Build a square-capped rectangle around one road centre-line segment."""
+    dx, dz = b[0] - a[0], b[1] - a[1]
+    length = math.hypot(dx, dz)
+    if length < EPS:
+        return None
+    ux, uz = dx / length, dz / length
+    nx, nz = -uz * half_width, ux * half_width
+    start = (a[0] - ux * half_width, a[1] - uz * half_width)
+    end = (b[0] + ux * half_width, b[1] + uz * half_width)
+    points = [
+        (start[0] + nx, start[1] + nz),
+        (end[0] + nx, end[1] + nz),
+        (end[0] - nx, end[1] - nz),
+        (start[0] - nx, start[1] - nz)
+    ]
+    ring = [[round(x, 2), round(z, 2)] for x, z in points]
+    ring.append(ring[0])
+    return ring
+
+
+def road_corridors_for_quarter(face, road_index, tolerance=0.5):
+    """Return buffered road-segment strips coincident with a quarter boundary."""
+    ring = face["ring"]
+    bounds = ring_bounds(ring)
+    candidate_ids = set()
+    for cell in _bounds_cells(bounds, road_index["cell_size"]):
+        candidate_ids.update(road_index["buckets"].get(cell, []))
+    boundary_edges = list(_ring_edges(ring))
+    corridors = []
+    for segment_id in sorted(candidate_ids):
+        road = road_index["segments"][segment_id]
+        distance = min((segment_distance(a, b, road["a"], road["b"])
+                        for a, b in boundary_edges), default=float("inf"))
+        if distance > tolerance:
+            continue
+        polygon = road_corridor_ring(road["a"], road["b"],
+                                     road["half_width_blocks"])
+        if polygon:
+            corridors.append({
+                "road_id": road["id"],
+                "road_segment_index": road["segment_index"],
+                "highway": road["highway"],
+                "estimated_width_blocks": round(
+                    road["half_width_blocks"] * 2, 2
+                ),
+                "geometry": "Polygon",
+                "coordinates": [polygon]
+            })
+    return corridors
+
+
 def assess_road_clearance(placement, road_index):
     bounds = placement["bounds"]
     radius = ROAD_SEARCH_RADIUS_BLOCKS
@@ -512,7 +564,8 @@ def plan(data, min_area=400.0, max_area=2_000_000.0, core_fraction=0.18,
             "building_ids": sorted(members),
             "building_placements": sorted(
                 quarter_placements[index - 1], key=lambda item: item["id"]
-            )
+            ),
+            "road_corridors": road_corridors_for_quarter(face, road_width_index)
         })
 
     # Detect footprint intersections within each quarter before runtime placement.
@@ -564,6 +617,7 @@ def plan(data, min_area=400.0, max_area=2_000_000.0, core_fraction=0.18,
             "buildings_assigned": len(assigned_buildings),
             "buildings_unassigned": len(buildings) - len(assigned_buildings),
             "roads_indexed_for_clearance": len(road_width_index["segments"]),
+            "road_corridor_segments": sum(len(q["road_corridors"]) for q in quarters),
             "building_road_clearance_conflicts": sum(
                 item["road_clearance"]["status"] == "road_clearance_conflict"
                 for quarter in quarters for item in quarter["building_placements"]
