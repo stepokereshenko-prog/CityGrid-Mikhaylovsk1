@@ -30,7 +30,7 @@ class OSMConverterTests(unittest.TestCase):
           <node id="2" lat="45.1310" lon="42.0272"/>
           <node id="3" lat="45.1312" lon="42.0272"/>
           <node id="4" lat="45.1312" lon="42.0270"/>
-          <way id="10"><nd ref="1"/><nd ref="2"/><tag k="building" v="yes"/>
+          <way id="10"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="1"/><tag k="building" v="yes"/>
             <tag k="name" v="Дом"/></way>
           <way id="11"><nd ref="1"/><nd ref="2"/><tag k="highway" v="residential"/></way>
           <way id="12"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="1"/>
