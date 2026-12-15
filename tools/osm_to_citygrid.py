@@ -219,17 +219,43 @@ def convert(source: Path, destination: Path, lon0: float, lat0: float,
                     counts[kind] += 1
             elem.clear()
 
+    multipolygon_diagnostics = _add_multipolygons(
+        source, nodes, features, lon0, lat0, scale
+    )
     if not features:
-        raise ValueError("No supported OSM way features found. Check the input extract and its tags.")
+        raise ValueError("No supported OSM way or multipolygon features found. Check the input extract and its tags.")
+
+    # Recount after relation member ways have been absorbed, so statistics match
+    # the actual output features rather than the pre-merge OSM ways.
+    counts.clear()
+    for feature in features:
+        counts[feature["kind"]] += 1
+
+    def iter_points(feature):
+        geometry = feature["geometry"]
+        coordinates = feature["coordinates"]
+        if geometry in {"LineString", "Polygon"}:
+            yield from coordinates
+        elif geometry == "MultiPolygon":
+            for polygon in coordinates:
+                for ring in polygon:
+                    yield from ring
 
     tiles: dict[str, list[dict]] = defaultdict(list)
     for feature in features:
-        xs = [p[0] for p in feature["coordinates"]]
-        zs = [p[1] for p in feature["coordinates"]]
+        points = list(iter_points(feature))
+        if not points:
+            continue
+        xs = [p[0] for p in points]
+        zs = [p[1] for p in points]
         # Assign by feature centroid to keep each feature in exactly one tile.
         tx = math.floor((sum(xs) / len(xs)) / tile_size)
         tz = math.floor((sum(zs) / len(zs)) / tile_size)
         tiles[f"{tx},{tz}"].append(feature)
+        bounds[0] = min(bounds[0], min(xs))
+        bounds[1] = min(bounds[1], min(zs))
+        bounds[2] = max(bounds[2], max(xs))
+        bounds[3] = max(bounds[3], max(zs))
 
     output = {
         "format": "citygrid-osm-v2",
@@ -240,6 +266,7 @@ def convert(source: Path, destination: Path, lon0: float, lat0: float,
         "tile_size_blocks": tile_size,
         "bounds_blocks": [round(v, 2) for v in bounds],
         "counts": dict(sorted(counts.items())),
+        "multipolygon_diagnostics": multipolygon_diagnostics,
         "tile_count": len(tiles),
         "tiles": {
             key: sorted(items, key=lambda f: (f["kind"], f["id"]))
