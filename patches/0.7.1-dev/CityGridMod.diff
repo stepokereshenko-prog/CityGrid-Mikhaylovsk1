@@ -1,0 +1,25 @@
+--- a/src/main/java/ru/citygrid/CityGridMod.java
++++ b/src/main/java/ru/citygrid/CityGridMod.java
+@@
+ import ru.citygrid.map.ChunkExactCityRenderer;
++import ru.citygrid.map.CityGridRenderedChunks;
+@@
+         int chunkX = player.getX() >> 4;
+         int chunkZ = player.getZ() >> 4;
++        if (!level.getChunkSource().hasChunk(chunkX, chunkZ)) {
++            source.sendFailure(Component.literal("Чанк не загружен. Подойдите к нему игроком и повторите команду; CityGrid не будет принудительно загружать чанки."));
++            return 0;
++        }
+         BlockPos spawn = level.getSharedSpawnPos();
+         try {
++            CityGridRenderedChunks renderedChunks = CityGridRenderedChunks.get(level);
++            if (renderedChunks.isRendered(chunkX, chunkZ)) {
++                source.sendFailure(Component.literal("Этот чанк уже обработан CityGrid. Повторный запуск пропущен."));
++                return 0;
++            }
+             ChunkFeatureIndex index = getExactFeatureIndex(spawn.getX(), spawn.getZ());
+             ChunkExactCityRenderer.Result result = ChunkExactCityRenderer.render(level, index, chunkX, chunkZ);
++            renderedChunks.markRendered(chunkX, chunkZ);
+             int changed = result.roadCells() + result.greenCells() + result.waterCells()
+-                + result.buildingCells() + result.buildingWallCells();
++                + result.buildingCells();
