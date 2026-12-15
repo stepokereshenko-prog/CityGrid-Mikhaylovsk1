@@ -63,10 +63,11 @@ class OSMConverterTests(unittest.TestCase):
             src = Path(td) / "validator.osm"
             dst = Path(td) / "validator.json"
             src.write_text(xml, encoding="utf-8")
-            result = convert(src, dst, 42.0270, 45.1310, 0.5, 256)
-            self.assertEqual(validate_data(result), [])
-            result["counts"]["building"] = 99
-            self.assertTrue(any("counts mismatch" in e for e in validate_data(result)))
+            convert(src, dst, 42.0270, 45.1310, 0.5, 256)
+            exported = json.loads(dst.read_text(encoding="utf-8"))
+            self.assertEqual(validate_data(exported), [])
+            exported["counts"]["building"] = 99
+            self.assertTrue(any("counts mismatch" in e for e in validate_data(exported)))
 
     def test_multipolygon_outer_segments_and_inner_hole(self):
         xml = """<?xml version="1.0"?>
