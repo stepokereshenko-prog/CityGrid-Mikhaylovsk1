@@ -217,7 +217,7 @@ class OSMConverterTests(unittest.TestCase):
                     point = ((gx + 0.5) * cell, (gz + 0.5) * cell)
                     self.assertFalse(inside_ring(point, house["coordinates"]))
                     for corridor in result["quarters"][0]["road_corridors"]:
-                        self.assertFalse(point_in_ring(
+                        self.assertFalse(inside_ring(
                             point, corridor["coordinates"][0]
                         ))
 
