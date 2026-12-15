@@ -48,6 +48,7 @@ The quarter planner:
 - emits per-building placement records with original Polygon/MultiPolygon rings (including holes), bounds, centroid, footprint area, district, building type, and known level count;
 - estimates road half-widths by OSM highway class, exports square-capped corridor strips along quarter boundaries, checks each footprint's clearance from nearby road centre-lines, and reports conflicts without moving source geometry;
 - detects overlapping building footprints within each quarter, respecting inner holes in multipolygons;
+- samples the remaining quarter interior and exports connected open-space patches as compressed grid runs, with suggested yard and garage-pad uses;
 - labels centre, inner and outskirts zones using the configured projection
   origin as the city-centre reference, with a square central zone;
 - sorts generation order from the outermost quarters toward the centre.
@@ -66,7 +67,10 @@ Useful options include `--min-area`, `--max-area`, `--core-fraction`, and
   widths. Clearance reports are diagnostics only: source buildings are not shifted,
   clipped, or automatically repaired. A fixed search radius can leave distant roads
   unreported for isolated buildings.
-- Courtyard and garage envelopes are not generated yet.
+- Open-space patches are coarse 4-block grid candidates, not final structure footprints.
+  They exclude known building footprints, a small building clearance and estimated
+  road corridors, but do not yet account for trees, terrain slope, utilities,
+  property boundaries or exact garage dimensions.
 - Building assignment is centroid-based; unusual concave footprints can be
   misassigned if their centroid falls outside the footprint. Placement records
   preserve source footprints but do not yet rotate, resize, or place structures.
