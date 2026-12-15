@@ -218,6 +218,15 @@ class OSMConverterTests(unittest.TestCase):
             for gz, x_start, x_end in runs:
                 occupied.update((gx, gz) for gx in range(x_start, x_end + 1))
             for pad in candidate["garage_pad_options"]:
+                route = pad["driveway_access"]
+                self.assertEqual(route["status"], "connected")
+                self.assertLessEqual(route["length_blocks"], 48.0)
+                for gx, gz in route["grid_cells"]:
+                    self.assertIn((gx, gz), occupied)
+                for (ax, az), (bx, bz) in zip(
+                    route["grid_cells"], route["grid_cells"][1:]
+                ):
+                    self.assertEqual(abs(ax - bx) + abs(az - bz), 1)
                 x1, z1, x2, z2 = pad["bounds"]
                 cell = candidate["grid"]["cell_size_blocks"]
                 self.assertEqual((x2 - x1) % cell, 0)
