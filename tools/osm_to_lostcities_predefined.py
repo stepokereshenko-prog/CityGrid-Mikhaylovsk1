@@ -236,8 +236,11 @@ def export_predefined_city(data, center_chunk_x=0, center_chunk_z=0,
         {"chunkx": cx - center_chunk_x, "chunkz": cz - center_chunk_z}
         for cx, cz in sorted(road_chunks - building_chunks, key=lambda p: (p[1], p[0]))
     ]
-    computed_radius = max(128, math.ceil(max_distance + 128))
-    final_radius = int(radius) if radius is not None else computed_radius
+    # The radius controls Lost Cities' circular urban influence, not the map's
+    # geographic bounds. Every exported building/street chunk is forced urban
+    # independently, so using the full OSM extent here would fill parks and
+    # empty blocks with random city generation. Keep the influence local.
+    final_radius = int(radius) if radius is not None else 128
     if final_radius <= 0:
         raise ValueError("City radius must be positive")
 
@@ -258,6 +261,7 @@ def export_predefined_city(data, center_chunk_x=0, center_chunk_z=0,
         "source_road_features": road_count,
         "street_chunks": len(streets),
         "radius_blocks": final_radius,
+        "source_extent_blocks_from_origin": math.ceil(max_distance),
         "chunk_size_blocks": CHUNK_BLOCKS,
         "precision": "chunk-level approximation",
     }
@@ -270,7 +274,7 @@ def main():
     parser.add_argument("output", type=Path, help="Lost Cities predefined-city JSON")
     parser.add_argument("--center-chunk-x", type=int, default=0)
     parser.add_argument("--center-chunk-z", type=int, default=0)
-    parser.add_argument("--radius", type=int, default=None, help="City radius in blocks; auto-derived if omitted")
+    parser.add_argument("--radius", type=int, default=128, help="Local city-influence radius in blocks (default: 128; not the OSM map extent)")
     args = parser.parse_args()
     data = json.loads(args.input.read_text(encoding="utf-8"))
     asset, diagnostics = export_predefined_city(
