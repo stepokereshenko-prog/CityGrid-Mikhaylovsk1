@@ -95,8 +95,13 @@ preserved `citygrid.city.v1` map bundled with earlier CityGrid source archives.
 It targets the actual Lost Cities `predefinedcities` data-pack registry and
 places the city centre at chunk (0, 0) by default, matching the OSM projection
 origin; `--center-chunk-x` and `--center-chunk-z` can shift
-that anchor. The radius is derived from the farthest source geometry plus a
-128-block margin, or can be supplied with `--radius`.
+that anchor. The Lost Cities city radius defaults to 128 blocks and can be supplied with
+`--radius`. This radius controls the circular urban-influence area around the
+city centre; it is deliberately not derived from the full OSM map bounds. Every
+exported building and street chunk is forced urban independently, including
+chunks outside that small central influence radius. Keeping the radius local
+prevents Lost Cities from randomly filling parks and unplanned gaps across the
+whole Mikhaylovsk map. The exporter reports the source extent separately.
 
 Important limitation: Lost Cities predefined streets and buildings are
 16x16-chunk occupancy overrides, not arbitrary OSM geometry. Road corridors
