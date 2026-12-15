@@ -42,7 +42,7 @@ class OSMConverterTests(unittest.TestCase):
             src.write_text(xml, encoding="utf-8")
             result = convert(src, dst, 42.0270, 45.1310, 0.5, 256)
             self.assertEqual(result["counts"], {"building": 1, "green": 1, "road": 1})
-            self.assertEqual(result["format"], "citygrid-osm-v1")
+            self.assertEqual(result["format"], "citygrid-osm-v2")
             features = [f for group in result["tiles"].values() for f in group]
             self.assertTrue(any(f["district"] == "harmony" for f in features))
             self.assertTrue(dst.exists())
