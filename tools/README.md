@@ -89,3 +89,15 @@ python -m unittest discover -s tests -p 'test_*.py' -v
 
 GitHub Actions runs the unit tests and packages the compatibility/resource
 prototype JAR. That JAR is not yet a complete Mikhaylovsk generator.
+
+
+## 4. Lost Cities profile
+
+The low-code addon JAR provides data assets but cannot register a Lost Cities profile.
+A separate template is kept at
+`distribution/config/lostcities/profiles/citygrid_mikhaylovsk.json`.
+Copy it into the Minecraft instance's `config/lostcities/profiles/` folder,
+restart the game, and select the CityGrid Mikhaylovsk profile in Lost Cities
+world customization. The CI publishes this profile bundle separately from the
+addon JAR. This selects the custom world style; it does not yet activate the
+OSM-driven city placement runtime.
