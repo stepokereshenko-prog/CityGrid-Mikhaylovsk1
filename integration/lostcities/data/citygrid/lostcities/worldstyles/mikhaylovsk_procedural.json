@@ -1,0 +1,12 @@
+{
+  "outsidestyle": "lostcities:citystyle_common",
+  "settings": {
+    "railwayavoidance": "ignore"
+  },
+  "citystyles": [
+    {
+      "factor": 1,
+      "citystyle": "citygrid:mikhaylovsk_procedural"
+    }
+  ]
+}
