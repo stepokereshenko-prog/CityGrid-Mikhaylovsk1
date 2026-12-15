@@ -34,6 +34,7 @@ must not replace the terrain generator or create a separate flat world.
    - [x] Produce deterministic generation order from outskirts toward the centre.
    - [x] Export per-building footprint placement records grouped by quarter.
    - [x] Estimate road half-widths and report building-to-road clearance conflicts.
+   - [x] Export buffered road-corridor strips for quarter-boundary segments.
    - [x] Detect overlapping building footprints within each quarter.
    - [ ] Generate actual road corridor polygons, setbacks and collision-free placement envelopes.
    - [ ] Audit roundabouts, disconnected networks, road-width buffers and quarter geometry on the real city extract.
