@@ -3,7 +3,7 @@
     {
       "char": "#",
       "block": "minecraft:bricks",
-      "damaged": "minecraft:cracked_bricks"
+      "damaged": "minecraft:cracked_stone_bricks"
     },
     {
       "char": "G",
@@ -11,7 +11,7 @@
     },
     {
       "char": "R",
-      "block": "minecraft:brick_block"
+      "block": "minecraft:red_nether_bricks"
     },
     {
       "char": " ",
