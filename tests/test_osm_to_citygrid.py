@@ -7,7 +7,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from osm_to_citygrid import convert, project, classify, district_for
 from citygrid_validate import validate_data
-from citygrid_quarters import plan, build_planar_graph, extract_faces, index_quarters
+from citygrid_quarters import plan, build_planar_graph, extract_faces, index_quarters, point_in_ring
 
 
 class OSMConverterTests(unittest.TestCase):
