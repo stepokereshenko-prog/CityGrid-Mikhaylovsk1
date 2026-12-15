@@ -1,0 +1,21 @@
+{
+  "palette": [
+    {
+      "char": "#",
+      "block": "minecraft:bricks",
+      "damaged": "minecraft:cracked_bricks"
+    },
+    {
+      "char": "G",
+      "block": "minecraft:light_blue_stained_glass"
+    },
+    {
+      "char": "R",
+      "block": "minecraft:brick_block"
+    },
+    {
+      "char": " ",
+      "block": "minecraft:air"
+    }
+  ]
+}
