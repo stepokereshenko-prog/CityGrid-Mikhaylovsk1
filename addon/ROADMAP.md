@@ -17,6 +17,7 @@ must not replace the terrain generator or create a separate flat world.
    - [x] Starter Mikhaylovsk palette, test building and styles.
    - [x] Add a separate scattered-houses world style using the same house asset, with no city-style selectors.
    - [x] Add weighted stone-brick, red-brick and timber house variants to the random placement pool.
+   - [x] Add prototype garage and small-shop structures to the random placement pool.
    - [ ] Expand residential, industrial, public, yard and garage assets.
    - [ ] Create distinct outskirts, ordinary-quarter and square-centre styles.
 
@@ -68,8 +69,9 @@ it, and its output is not yet included in the addon JAR. Exact OSM footprints,
 road geometry and terrain-aware placement are not represented by the current
 16x16-chunk predefined overrides. The random-houses profile uses Lost Cities\x27
 scattered-building mechanism and currently selects among three prototype
-residential variants. Additional residential, public, industrial, yard and
-garage assets can be added to its weighted selection list as the library grows. Neither mode has yet been
+residential variants plus a garage and small shop. More residential, public,
+industrial, yard and garage assets can be added to its weighted selection list
+as the library grows. Neither mode has yet been
 verified in Minecraft.
 
 ## CI
