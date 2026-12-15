@@ -135,7 +135,11 @@ def _add_multipolygons(source, nodes, features, lon0, lat0, scale):
         for hole in inner:
             candidates = [p for p in polygons if point_inside(nodes[hole[0]], p["outer"])]
             if candidates:
-                candidates[0]["inner"].append(hole)
+                def ring_area(ring):
+                    pts = [nodes[r] for r in ring]
+                    return abs(sum(pts[i][0] * pts[i + 1][1] - pts[i + 1][0] * pts[i][1]
+                                   for i in range(len(pts) - 1))) / 2
+                min(candidates, key=lambda p: ring_area(p["outer"]))["inner"].append(hole)
         coordinates = []
         for polygon in polygons:
             rings = [polygon["outer"], *polygon["inner"]]
