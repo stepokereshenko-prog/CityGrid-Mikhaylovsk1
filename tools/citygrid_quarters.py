@@ -440,7 +440,11 @@ def road_corridors_for_quarter(face, road_index, tolerance=0.5):
                     road["half_width_blocks"] * 2, 2
                 ),
                 "geometry": "Polygon",
-                "coordinates": [polygon]
+                "coordinates": [polygon],
+                "centerline": [
+                    [round(road["a"][0], 2), round(road["a"][1], 2)],
+                    [round(road["b"][0], 2), round(road["b"][1], 2)]
+                ]
             })
     return corridors
 
@@ -457,7 +461,8 @@ def _garage_pad_options(component, cell_size, road_corridors, limit=8):
 
     # Candidate dimensions are expressed in 4-block raster cells.
     # Include compact single-bay and larger two-bay footprints.
-    dimensions = [(2, 2), (2, 3), (2, 4), (3, 3), (3, 4)]
+    dimensions = [(2, 2), (2, 3), (3, 2), (2, 4),
+                  (4, 2), (3, 3), (3, 4), (4, 3)]
     options = []
     for width_cells, depth_cells in dimensions:
         for x in range(min_x, max_x - width_cells + 2):
@@ -471,12 +476,10 @@ def _garage_pad_options(component, cell_size, road_corridors, limit=8):
                           (z + depth_cells / 2) * cell_size)
                 nearest = None
                 for corridor in road_corridors:
-                    ring = corridor["coordinates"][0]
-                    # The longest polygon edge follows the road centre-line direction.
-                    edges = list(_ring_edges(ring))
-                    if not edges:
+                    centerline = corridor.get("centerline")
+                    if not centerline or len(centerline) != 2:
                         continue
-                    a, b = max(edges, key=lambda edge: math.dist(*edge))
+                    a, b = centerline
                     distance = point_segment_distance(center, a, b)
                     if nearest is None or distance < nearest["distance_blocks"]:
                         dx, dz = b[0] - a[0], b[1] - a[1]
