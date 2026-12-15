@@ -1,0 +1,27 @@
+{
+  "outsidestyle": "outside",
+  "settings": {
+    "railwayavoidance": "ignore",
+    "railpartheight6": 1
+  },
+  "scattered": {
+    "areasize": 5,
+    "chance": 0.85,
+    "weightnone": 12,
+    "list": [
+      {
+        "name": "citygrid:mikhaylovsk_house_scattered",
+        "weight": 100,
+        "maxheightdiff": 4,
+        "biomes": {
+          "excluding": [
+            "#minecraft:is_ocean",
+            "#minecraft:is_river",
+            "#minecraft:is_beach"
+          ]
+        }
+      }
+    ]
+  },
+  "citystyles": []
+}
