@@ -60,6 +60,109 @@ def project(lon: float, lat: float, lon0: float, lat0: float, scale: float) -> t
     return round(x, 2), round(z, 2)
 
 
+
+def _relation_rings(members):
+    pending = [(role, refs[:]) for role, refs in members if len(refs) >= 2]
+    rings, failed = [], 0
+    while pending:
+        role, chain = pending.pop(0)
+        changed = True
+        while chain[0] != chain[-1] and changed:
+            changed = False
+            for i, (other_role, refs) in enumerate(pending):
+                if role != other_role:
+                    continue
+                if chain[-1] == refs[0]:
+                    chain.extend(refs[1:])
+                elif chain[-1] == refs[-1]:
+                    chain.extend(reversed(refs[:-1]))
+                elif chain[0] == refs[-1]:
+                    chain = refs[:-1] + chain
+                elif chain[0] == refs[0]:
+                    chain = list(reversed(refs[1:])) + chain
+                else:
+                    continue
+                pending.pop(i)
+                changed = True
+                break
+        if chain[0] == chain[-1]:
+            rings.append(chain)
+        else:
+            failed += 1
+    return rings, failed
+
+
+def _add_multipolygons(source, nodes, features, lon0, lat0, scale):
+    """Second pass: assemble tagged OSM multipolygon relations into real polygon rings."""
+    ways, relations = {}, []
+    for _, elem in ET.iterparse(source, events=("end",)):
+        if elem.tag == "way":
+            ways[elem.attrib.get("id", "")] = [n.attrib["ref"] for n in elem.findall("nd")]
+            elem.clear()
+        elif elem.tag == "relation":
+            tags = {t.attrib["k"]: t.attrib["v"] for t in elem.findall("tag")}
+            if tags.get("type") == "multipolygon":
+                members = [(m.attrib.get("role", "outer"), m.attrib["ref"])
+                           for m in elem.findall("member")
+                           if m.attrib.get("type") == "way" and m.attrib.get("role", "outer") in {"outer", "inner"}]
+                relations.append((elem.attrib.get("id", ""), tags, members))
+            elem.clear()
+
+    absorbed, added, unclosed = set(), [], 0
+    for rel_id, tags, members in relations:
+        kind = classify(tags)
+        if not kind or kind == "road":
+            continue
+        member_rings = [(role, ways[wid]) for role, wid in members if wid in ways]
+        outer, bad_outer = _relation_rings([x for x in member_rings if x[0] == "outer"])
+        inner, bad_inner = _relation_rings([x for x in member_rings if x[0] == "inner"])
+        unclosed += bad_outer + bad_inner
+        if not outer or any(ref not in nodes for ring in outer + inner for ref in ring):
+            continue
+
+        def point_inside(point, ring):
+            x, y = point
+            pts = [nodes[r] for r in ring]
+            inside, j = False, len(pts) - 1
+            for i in range(len(pts)):
+                xi, yi = pts[i]; xj, yj = pts[j]
+                if (yi > y) != (yj > y) and x < (xj - xi) * (y - yi) / ((yj - yi) or 1e-30) + xi:
+                    inside = not inside
+                j = i
+            return inside
+
+        polygons = [{"outer": ring, "inner": []} for ring in outer]
+        for hole in inner:
+            candidates = [p for p in polygons if point_inside(nodes[hole[0]], p["outer"])]
+            if candidates:
+                candidates[0]["inner"].append(hole)
+        coordinates = []
+        for polygon in polygons:
+            rings = [polygon["outer"], *polygon["inner"]]
+            coordinates.append([
+                [list(project(*nodes[ref], lon0, lat0, scale)) for ref in ring]
+                for ring in rings
+            ])
+        added.append({
+            "id": f"relation/{rel_id}", "kind": kind, "district": district_for(tags),
+            "geometry": "MultiPolygon", "coordinates": coordinates,
+            "tags": {k: v for k, v in tags.items() if k in {
+                "building", "building:levels", "building:part", "name", "name:ru",
+                "landuse", "leisure", "natural", "water", "amenity", "shop", "office"
+            }}
+        })
+        absorbed.update(wid for _, wid in members)
+    if absorbed:
+        features[:] = [f for f in features if not (
+            f["id"].startswith("way/") and f["id"].split("/", 1)[1] in absorbed
+        )]
+    features.extend(added)
+    return {"multipolygon_relations_seen": len(relations),
+            "multipolygons_converted": len(added),
+            "multipolygon_rings_unclosed": unclosed,
+            "multipolygon_member_ways_absorbed": len(absorbed)}
+
+
 def convert(source: Path, destination: Path, lon0: float, lat0: float,
             scale: float, tile_size: int) -> dict:
     nodes: dict[str, tuple[float, float]] = {}
