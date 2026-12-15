@@ -18,7 +18,7 @@ This is the OSM-based mode intended to reproduce the real Mikhaylovsk street and
 
 Select **CityGrid Random Houses** in Lost Cities world customization.
 
-This mode uses the same CityGrid Mikhaylovsk house asset but places standalone houses independently in randomly selected locations. It does not select a city style, so it is intended to avoid continuous city blocks and a connected street grid. The current placement rule attempts one house per 5x5-chunk area, with a chance of leaving an area empty; terrain slope and biome filters are applied by Lost Cities.
+This mode uses the same CityGrid building library but places standalone houses independently in randomly selected locations. It does not select a city style, so it is intended to avoid continuous city blocks and a connected street grid. The current pool contains three prototype variants: the original stone-brick house, a red-brick house and a timber house. Their relative selection weights are 55:30:15. Lost Cities evaluates one 5x5-chunk area at a time, chooses at most one 1-chunk building location in that area, and can leave the area empty. With the current 85% area chance and empty-selection weight, the theoretical placement rate is about 76% of eligible areas before terrain and biome filtering. Terrain slope and biome filters are applied by Lost Cities.
 
 Both profiles target the ordinary Overworld. Keep the modpack's Terralith/Tectonic terrain setup; do not select Superflat or a Lost Worlds landscape.
 
