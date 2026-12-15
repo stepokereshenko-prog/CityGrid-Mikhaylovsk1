@@ -27,7 +27,8 @@ jobs:
               print("JSON OK:", path)
           PY
 
-      - name: Test OSM converter
+      # Includes quarter geometry, road corridor and placement-conflict tests.
+      - name: Test OSM converter and placement planner
         run: python -m unittest discover -s tests -p 'test_*.py' -v
 
       - name: Validate Lost Cities asset structure and references
