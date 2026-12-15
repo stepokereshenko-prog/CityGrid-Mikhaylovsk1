@@ -81,6 +81,30 @@ Useful options include `--min-area`, `--max-area`, `--core-fraction`, and
   Terralith/Tectonic Overworld. Runtime terrain sampling and Lost Cities placement
   integration remain separate stages.
 
+
+## 5. Export a Lost Cities predefined-city asset
+
+```bash
+python tools/osm_to_lostcities_predefined.py \
+  build/mikhaylovsk-osm.json \
+  addon/data/citygrid/lostcities/predefinedcities/mikhaylovsk.json
+```
+
+The exporter targets the actual Lost Cities `predefinedcities` data-pack registry.
+It places the city centre at chunk (0, 0) by default, matching the OSM converter's
+local projection origin; `--center-chunk-x` and `--center-chunk-z` can shift
+that anchor. The radius is derived from the farthest source geometry plus a
+128-block margin, or can be supplied with `--radius`.
+
+Important limitation: Lost Cities predefined streets and buildings are
+16x16-chunk occupancy overrides, not arbitrary OSM geometry. Road corridors
+are rasterized to whole street chunks; each chunk can contain only one selected
+single-chunk building. When several OSM buildings fall in one chunk, the largest
+footprint is selected deterministically and the collision is reported. The
+export does not yet reproduce exact building footprints, road widths, terrain
+elevations, yards or garages. It is an intermediate runtime bridge, not a
+finished map-faithful city.
+
 ## Tests
 
 ```bash
