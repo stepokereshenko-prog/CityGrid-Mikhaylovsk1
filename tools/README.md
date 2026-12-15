@@ -46,7 +46,7 @@ The quarter planner:
 - filters faces by configurable area limits;
 - assigns building footprints to containing quarter polygons using a configurable spatial bucket index, avoiding a full buildings × quarters scan;
 - emits per-building placement records with original Polygon/MultiPolygon rings (including holes), bounds, centroid, footprint area, district, building type, and known level count;
-- estimates road half-widths by OSM highway class, checks each footprint's clearance from nearby road centre-lines, and reports conflicts without moving source geometry;
+- estimates road half-widths by OSM highway class, exports square-capped corridor strips along quarter boundaries, checks each footprint's clearance from nearby road centre-lines, and reports conflicts without moving source geometry;
 - detects overlapping building footprints within each quarter, respecting inner holes in multipolygons;
 - labels centre, inner and outskirts zones using the configured projection
   origin as the city-centre reference, with a square central zone;
@@ -60,7 +60,9 @@ Useful options include `--min-area`, `--max-area`, `--core-fraction`, and
 - The road-face algorithm is a geometric first pass. Missing road links,
   disconnected streets, complex roundabouts, overlapping/collinear segments and
   bridges not tagged in OSM can leave gaps or create imperfect quarter outlines.
-- Road widths are conservative class-based estimates in Minecraft blocks, not surveyed
+- Road corridor strips are independent buffered segments; they can overlap at
+  junctions and are not yet unioned into a single watertight road surface. Road
+  widths are conservative class-based estimates in Minecraft blocks, not surveyed
   widths. Clearance reports are diagnostics only: source buildings are not shifted,
   clipped, or automatically repaired. A fixed search radius can leave distant roads
   unreported for isolated buildings.
