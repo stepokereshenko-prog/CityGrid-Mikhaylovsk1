@@ -111,7 +111,7 @@ class OSMConverterTests(unittest.TestCase):
             road("r4", [[0, 100], [0, 0]])
         ]
         house = {"id": "house/1", "kind": "building", "geometry": "Polygon",
-                 "coordinates": [[20, 20], [40, 20], [40, 35], [20, 35], [20, 20]],
+                 "coordinates": [[[20, 20], [40, 20], [40, 35], [20, 35], [20, 20]]],
                  "district": "mikhaylovsk",
                  "tags": {"building": "house", "building:levels": "2", "name": "Дом"}}
         result = plan({"format": "citygrid-osm-v2",
