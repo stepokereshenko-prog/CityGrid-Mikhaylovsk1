@@ -13,7 +13,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Validate JSON assets
+      - name: Validate JSON syntax
         run: |
           python - <<'PY'
           import json
@@ -26,6 +26,9 @@ jobs:
                   json.load(f)
               print("JSON OK:", path)
           PY
+
+      - name: Validate Lost Cities asset structure and references
+        run: python tests/validate_lostcities_assets.py
 
       - name: Package low-code mod
         run: |
