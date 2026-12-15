@@ -19,7 +19,7 @@ CityGrid is being developed as a low-code Forge mod that contributes data-driven
    - [x] Project features into local Minecraft X/Z coordinates at 0.5 blocks per metre and group them into 256-block tiles.
    - [x] Recognise Harmony by name tags and keep it as a separate district label.
    - [x] Add unit tests for projection, classification, tiling and Harmony tagging.
-   - [ ] Add multipolygon relation assembly and source-coverage diagnostics.
+   - [x] Add multipolygon relation assembly with outer boundaries and inner holes; absorb member ways to avoid duplicate features.\n   - [x] Report relation conversion, unclosed-ring and absorbed-member diagnostics.
    - [ ] Run the converter against the full Mikhaylovsk OSM extract and audit Harmony boundaries.
 4. **Terrain adaptation**
    - Use SRTM as a reference elevation surface.
