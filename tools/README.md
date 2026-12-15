@@ -149,3 +149,18 @@ if the same OSM element ID has conflicting content. Its report includes missing
 way-to-node references and incomplete multipolygon relations. Missing members
 of non-multipolygon route relations are not treated as geometry errors because
 those relations are not used by the CityGrid map converter.
+
+
+## Audit OSM extract coverage before merging
+
+```bash
+python tools/osm_coverage_audit.py part-1.osm part-2.osm part-3.osm --output build/osm-coverage-audit.json
+```
+
+This reports each extract's bounds and feature tags, pairwise bounding-box gaps,
+cross-extract node/way reference integrity, incomplete multipolygon relations,
+and features whose name/address tags mention Harmony. The bounding-box gap is
+only a coarse coverage diagnostic: it is not proof that every location inside
+the union rectangle has OSM data. A district without explicit Harmony tags may
+still be identifiable from the remaining extracts or by a separate boundary
+polygon.
