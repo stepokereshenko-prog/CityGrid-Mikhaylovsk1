@@ -1,8 +1,9 @@
 # CityGrid OSM conversion tool
 
-The converter turns OSM XML ways into a deterministic, tiled JSON intermediate
-format for the Mikhaylovsk placement pipeline. It is a development-time tool;
-it is not loaded by Minecraft and is not included in the low-code addon JAR.
+The converter turns OSM XML ways and multipolygon relations into a deterministic,
+tiled JSON intermediate format for the Mikhaylovsk placement pipeline. It is a
+development-time tool; it is not loaded by Minecraft and is not included in the
+low-code addon JAR.
 
 ## Run
 
@@ -19,33 +20,37 @@ Defaults match the current project coordinate system:
 - local X increases east; local Z increases south
 - tile size: 256 Minecraft blocks
 
-Override the origin or scale when converting a different extract:
-
-```bash
-python tools/osm_to_citygrid.py input.osm output.json --origin-lon 42.0270 --origin-lat 45.1310 --scale 0.5 --tile-size 256
-```
-
-## Current feature support
+## Supported geometry
 
 - Closed OSM ways tagged as buildings -> polygon footprints.
 - OSM ways tagged with supported `highway` values -> road centre lines.
 - Closed ways tagged as parks/green land/natural areas -> green polygons.
 - Closed water/natural-water ways -> water polygons.
+- Tagged OSM multipolygon relations -> MultiPolygon geometry with outer rings and
+  assigned inner rings (holes). Relation member ways are removed from standalone
+  output to avoid duplicates.
 - Names containing Гармония or Harmony are marked with district ID `harmony`.
 
-The output is grouped into 256x256-block tiles. Features are assigned to a tile
-by their centroid, so long roads and large polygons are not clipped at tile
-boundaries. Original OSM IDs and selected semantic tags are retained.
+Output tiles are assigned by feature centroid. A long road or large polygon stays
+intact in one tile rather than being clipped at tile boundaries. Multipolygon
+coordinates are nested as polygons -> rings -> points. Original OSM IDs and
+selected semantic tags are retained.
 
-## Known limitations before using the full Mikhaylovsk extract
+The JSON includes post-merge feature counts and multipolygon diagnostics:
+relations seen, relations converted, unclosed rings and absorbed member ways.
 
-- Multipolygon assembly is supported for closed outer/inner rings. Complex overlapping or malformed relations are counted in diagnostics and need source review.
-- OSM ways with missing node references are skipped or shortened; source coverage
-  should be audited before generating the production map.
+## Known limitations
+
+- The local projection is intended for a city-sized area; it is not a geodetic
+  survey projection.
+- Invalid relations, missing node references, and complex overlapping rings need
+  source-data review. A failed relation is not silently described as converted.
+- Harmony is currently recognised from name fields; a dedicated district boundary
+  polygon is still needed for reliable spatial classification.
 - This converter does not create Minecraft chunks, choose Y levels, or alter
-  Terralith/Tectonic terrain. SRTM alignment and live surface sampling are later
-  pipeline stages.
-- District tagging currently recognises Harmony by its name fields; a dedicated
-  district boundary polygon is still needed for reliable spatial classification.
+  Terralith/Tectonic terrain. SRTM alignment and live surface sampling remain
+  separate pipeline stages.
+- The full seven-part Mikhaylovsk extract has not yet been rerun through this
+  corrected version in the current CI environment.
 
 Unit tests run in the GitHub Actions build workflow.
