@@ -249,6 +249,40 @@ def ring_bounds(ring):
             max(p[0] for p in ring), max(p[1] for p in ring))
 
 
+def building_placement_record(building):
+    """Return a deterministic, lossless footprint record for later runtime placement."""
+    geometry = building.get("geometry")
+    coords = building.get("coordinates", [])
+    polygons = [coords] if geometry == "Polygon" else coords if geometry == "MultiPolygon" else []
+    valid = [polygon for polygon in polygons if polygon and len(polygon[0]) >= 4]
+    if not valid:
+        return None
+    all_outer_points = [point for polygon in valid for point in polygon[0]]
+    bounds = ring_bounds(all_outer_points)
+    area = 0.0
+    for polygon in valid:
+        area += polygon_area(polygon[0])
+        area -= sum(polygon_area(hole) for hole in polygon[1:])
+    center = feature_centroid(building)
+    tags = building.get("tags", {})
+    try:
+        levels = max(1, min(80, int(tags.get("building:levels", "0"))))
+    except (TypeError, ValueError):
+        levels = None
+    return {
+        "id": building["id"],
+        "geometry": geometry,
+        "coordinates": coords,
+        "centroid": [round(center[0], 2), round(center[1], 2)] if center else None,
+        "bounds": [round(value, 2) for value in bounds],
+        "footprint_area_blocks2": round(max(0.0, area), 2),
+        "district": building.get("district", "mikhaylovsk"),
+        "building_type": tags.get("building", "yes"),
+        "levels": levels,
+        "name": tags.get("name") or tags.get("name:ru")
+    }
+
+
 def _bounds_cells(bounds, cell_size):
     min_x, min_z, max_x, max_z = bounds
     for gx in range(math.floor(min_x / cell_size), math.floor(max_x / cell_size) + 1):
@@ -284,6 +318,7 @@ def plan(data, min_area=400.0, max_area=2_000_000.0, core_fraction=0.18,
     assigned_buildings = set()
     quarter_index = index_quarters(faces, spatial_cell_size)
     quarter_members = [[] for _ in faces]
+    quarter_placements = [[] for _ in faces]
     quarter_harmony = [0 for _ in faces]
     for building in buildings:
         center = feature_centroid(building)
@@ -295,6 +330,9 @@ def plan(data, min_area=400.0, max_area=2_000_000.0, core_fraction=0.18,
             ring = faces[face_index]["ring"]
             if building_inside({"geometry": "Polygon", "coordinates": ring}, center):
                 quarter_members[face_index].append(building["id"])
+                placement = building_placement_record(building)
+                if placement:
+                    quarter_placements[face_index].append(placement)
                 assigned_buildings.add(building["id"])
                 if building.get("district") == "harmony":
                     quarter_harmony[face_index] += 1
@@ -321,7 +359,10 @@ def plan(data, min_area=400.0, max_area=2_000_000.0, core_fraction=0.18,
             "zone": zone,
             "district": district,
             "building_count": len(members),
-            "building_ids": sorted(members)
+            "building_ids": sorted(members),
+            "building_placements": sorted(
+                quarter_placements[index - 1], key=lambda item: item["id"]
+            )
         })
 
     # Explicit generation sequence: outermost quarters first, central square last.
