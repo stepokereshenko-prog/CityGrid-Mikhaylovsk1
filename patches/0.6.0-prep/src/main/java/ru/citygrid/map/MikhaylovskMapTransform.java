@@ -8,9 +8,11 @@ public final class MikhaylovskMapTransform {
     public record WorldPoint(double x, double z) { }
     private MikhaylovskMapTransform() { }
 
-    /** Local projection origin is placed at the Overworld spawn block. */
-    public static WorldPoint toWorld(double sourceX, double sourceZ, int spawnX, int spawnZ) {
-        return new WorldPoint(spawnX + sourceX * SCALE, spawnZ + sourceZ * SCALE);
+    /** Places the centre of the imported city's bounding box at the Overworld spawn. */
+    public static WorldPoint toWorld(double sourceX, double sourceZ, int spawnX, int spawnZ,
+                                     double cityCenterX, double cityCenterZ) {
+        return new WorldPoint(spawnX + (sourceX - cityCenterX) * SCALE,
+            spawnZ + (sourceZ - cityCenterZ) * SCALE);
     }
     public static double scaleDistance(double sourceDistance) { return sourceDistance * SCALE; }
 }
