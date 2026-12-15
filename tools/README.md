@@ -39,7 +39,7 @@ boundaries. Original OSM IDs and selected semantic tags are retained.
 
 ## Known limitations before using the full Mikhaylovsk extract
 
-- Multipolygon relations and relation-based building footprints are not yet assembled.
+- Multipolygon assembly is supported for closed outer/inner rings. Complex overlapping or malformed relations are counted in diagnostics and need source review.
 - OSM ways with missing node references are skipped or shortened; source coverage
   should be audited before generating the production map.
 - This converter does not create Minecraft chunks, choose Y levels, or alter
