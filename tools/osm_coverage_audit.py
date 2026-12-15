@@ -81,8 +81,8 @@ def main():
     args = parser.parse_args()
     try:
         result = audit(args.inputs); rendered = json.dumps(result, ensure_ascii=False, indent=2)
-        if args.output: args.output.write_text(rendered + "\\n", encoding="utf-8")
+        if args.output: args.output.write_text(rendered + "\n", encoding="utf-8")
         print(rendered)
     except (OSError, ET.ParseError, KeyError, ValueError) as exc:
-        parser.exit(2, f"OSM coverage audit failed: {exc}\\n")
+        parser.exit(2, f"OSM coverage audit failed: {exc}\n")
 if __name__ == "__main__": main()
