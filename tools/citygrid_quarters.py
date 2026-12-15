@@ -287,6 +287,148 @@ def building_placement_record(building):
     }
 
 
+ROAD_HALF_WIDTH_BLOCKS = {
+    "motorway": 7.0, "trunk": 6.0, "primary": 5.0,
+    "secondary": 4.0, "tertiary": 3.5, "residential": 3.0,
+    "unclassified": 2.5, "service": 2.0, "living_street": 2.0,
+    "road": 3.0
+}
+DEFAULT_ROAD_HALF_WIDTH_BLOCKS = 3.0
+BUILDING_CLEARANCE_BLOCKS = 1.5
+ROAD_SEARCH_RADIUS_BLOCKS = 32.0
+
+
+def point_segment_distance(point, a, b):
+    dx, dz = b[0] - a[0], b[1] - a[1]
+    length2 = dx * dx + dz * dz
+    if length2 < EPS:
+        return math.dist(point, a)
+    t = max(0.0, min(1.0, ((point[0] - a[0]) * dx +
+                           (point[1] - a[1]) * dz) / length2))
+    projection = (a[0] + t * dx, a[1] + t * dz)
+    return math.dist(point, projection)
+
+
+def segment_distance(a, b, c, d):
+    if segment_intersection(a, b, c, d) is not None:
+        return 0.0
+    return min(point_segment_distance(a, c, d),
+               point_segment_distance(b, c, d),
+               point_segment_distance(c, a, b),
+               point_segment_distance(d, a, b))
+
+
+def _feature_polygons(geometry, coords):
+    if geometry == "Polygon":
+        return [[coords]] if coords else []
+    if geometry == "MultiPolygon":
+        return coords
+    return []
+
+
+def _ring_edges(ring):
+    return zip(ring, ring[1:])
+
+
+def _point_in_polygon(point, polygon):
+    if not polygon or not point_in_ring(point, polygon[0]):
+        return False
+    return not any(point_in_ring(point, hole) for hole in polygon[1:])
+
+
+def footprints_overlap(left, right):
+    """Check footprint intersection/containment, respecting polygon holes."""
+    left_polys = _feature_polygons(left["geometry"], left["coordinates"])
+    right_polys = _feature_polygons(right["geometry"], right["coordinates"])
+    for lp in left_polys:
+        if not lp:
+            continue
+        for rp in right_polys:
+            if not rp:
+                continue
+            if any(segment_distance(a, b, c, d) < EPS
+                   for a, b in _ring_edges(lp[0])
+                   for c, d in _ring_edges(rp[0])):
+                return True
+            if any(_point_in_polygon(point, rp) for point in lp[0][:-1]):
+                return True
+            if any(_point_in_polygon(point, lp) for point in rp[0][:-1]):
+                return True
+    return False
+
+
+def build_road_width_index(roads, cell_size=128.0):
+    """Index at-grade road centre-line segments with conservative width estimates."""
+    buckets = defaultdict(list)
+    segments = []
+    for feature in roads:
+        tags = feature.get("tags", {})
+        highway = tags.get("highway", "road")
+        if highway in EXCLUDED_ROADS:
+            continue
+        if tags.get("bridge", "no") not in {"no", "false", "0", ""}:
+            continue
+        if tags.get("tunnel", "no") not in {"no", "false", "0", ""}:
+            continue
+        try:
+            if int(tags.get("layer", "0")) != 0:
+                continue
+        except (TypeError, ValueError):
+            continue
+        half_width = ROAD_HALF_WIDTH_BLOCKS.get(highway, DEFAULT_ROAD_HALF_WIDTH_BLOCKS)
+        coords = feature.get("coordinates", [])
+        for segment_index, (a, b) in enumerate(zip(coords, coords[1:])):
+            if math.dist(a, b) <= 0.05:
+                continue
+            record = {
+                "id": feature.get("id", "road/unknown"),
+                "segment_index": segment_index,
+                "a": tuple(a), "b": tuple(b),
+                "highway": highway, "half_width_blocks": half_width
+            }
+            index = len(segments)
+            segments.append(record)
+            for cell in _segment_cells(a, b, cell_size):
+                buckets[cell].append(index)
+    return {"segments": segments, "buckets": buckets, "cell_size": cell_size}
+
+
+def assess_road_clearance(placement, road_index):
+    bounds = placement["bounds"]
+    radius = ROAD_SEARCH_RADIUS_BLOCKS
+    search_bounds = (bounds[0] - radius, bounds[1] - radius,
+                     bounds[2] + radius, bounds[3] + radius)
+    candidate_ids = set()
+    for cell in _bounds_cells(search_bounds, road_index["cell_size"]):
+        candidate_ids.update(road_index["buckets"].get(cell, []))
+    polygons = _feature_polygons(placement["geometry"], placement["coordinates"])
+    edges = [(a, b) for polygon in polygons if polygon
+             for a, b in _ring_edges(polygon[0])]
+    best = None
+    for segment_id in sorted(candidate_ids):
+        road = road_index["segments"][segment_id]
+        distance = min((segment_distance(a, b, road["a"], road["b"])
+                        for a, b in edges), default=float("inf"))
+        if best is None or distance < best["distance_blocks"]:
+            best = {"road_id": road["id"], "road_segment_index": road["segment_index"],
+                    "highway": road["highway"], "distance_blocks": distance,
+                    "half_width_blocks": road["half_width_blocks"]}
+    if best is None:
+        return {"status": "no_road_within_search_radius",
+                "search_radius_blocks": radius}
+    required = best["half_width_blocks"] + BUILDING_CLEARANCE_BLOCKS
+    return {
+        "status": "clear" if best["distance_blocks"] >= required else "road_clearance_conflict",
+        "nearest_road_id": best["road_id"],
+        "nearest_road_segment_index": best["road_segment_index"],
+        "nearest_road_type": best["highway"],
+        "distance_to_road_centerline_blocks": round(best["distance_blocks"], 2),
+        "estimated_road_half_width_blocks": best["half_width_blocks"],
+        "additional_building_clearance_blocks": BUILDING_CLEARANCE_BLOCKS,
+        "required_distance_blocks": round(required, 2)
+    }
+
+
 def _bounds_cells(bounds, cell_size):
     min_x, min_z, max_x, max_z = bounds
     for gx in range(math.floor(min_x / cell_size), math.floor(max_x / cell_size) + 1):
@@ -321,6 +463,7 @@ def plan(data, min_area=400.0, max_area=2_000_000.0, core_fraction=0.18,
     quarters = []
     assigned_buildings = set()
     quarter_index = index_quarters(faces, spatial_cell_size)
+    road_width_index = build_road_width_index(roads)
     quarter_members = [[] for _ in faces]
     quarter_placements = [[] for _ in faces]
     quarter_harmony = [0 for _ in faces]
@@ -336,6 +479,9 @@ def plan(data, min_area=400.0, max_area=2_000_000.0, core_fraction=0.18,
                 quarter_members[face_index].append(building["id"])
                 placement = building_placement_record(building)
                 if placement:
+                    placement["road_clearance"] = assess_road_clearance(
+                        placement, road_width_index
+                    )
                     quarter_placements[face_index].append(placement)
                 assigned_buildings.add(building["id"])
                 if building.get("district") == "harmony":
@@ -369,6 +515,27 @@ def plan(data, min_area=400.0, max_area=2_000_000.0, core_fraction=0.18,
             )
         })
 
+    # Detect footprint intersections within each quarter before runtime placement.
+    for quarter in quarters:
+        placements = quarter["building_placements"]
+        overlap_map = {item["id"]: [] for item in placements}
+        for left_index, left in enumerate(placements):
+            for right in placements[left_index + 1:]:
+                lb, rb = left["bounds"], right["bounds"]
+                if (lb[0] > rb[2] or rb[0] > lb[2] or
+                    lb[1] > rb[3] or rb[1] > lb[3]):
+                    continue
+                if footprints_overlap(left, right):
+                    overlap_map[left["id"]].append(right["id"])
+                    overlap_map[right["id"]].append(left["id"])
+        for placement in placements:
+            placement["overlapping_building_ids"] = sorted(
+                overlap_map[placement["id"]]
+            )
+            placement["footprint_status"] = (
+                "overlap_conflict" if overlap_map[placement["id"]] else "clear"
+            )
+
     # Explicit generation sequence: outermost quarters first, central square last.
     quarters.sort(key=lambda q: (
         -max(abs(q["centroid"][0]), abs(q["centroid"][1])),
@@ -395,7 +562,16 @@ def plan(data, min_area=400.0, max_area=2_000_000.0, core_fraction=0.18,
             "bounded_quarters": len(quarters),
             "buildings_total": len(buildings),
             "buildings_assigned": len(assigned_buildings),
-            "buildings_unassigned": len(buildings) - len(assigned_buildings)
+            "buildings_unassigned": len(buildings) - len(assigned_buildings),
+            "roads_indexed_for_clearance": len(road_width_index["segments"]),
+            "building_road_clearance_conflicts": sum(
+                item["road_clearance"]["status"] == "road_clearance_conflict"
+                for quarter in quarters for item in quarter["building_placements"]
+            ),
+            "building_footprint_overlap_conflicts": sum(
+                item["footprint_status"] == "overlap_conflict"
+                for quarter in quarters for item in quarter["building_placements"]
+            )
         },
         "quarters": quarters
     }
