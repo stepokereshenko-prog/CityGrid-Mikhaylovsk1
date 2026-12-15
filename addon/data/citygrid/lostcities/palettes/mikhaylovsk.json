@@ -12,6 +12,27 @@
     {
       "char": ".",
       "block": "minecraft:air"
+    },
+    {
+      "char": "B",
+      "block": "minecraft:bricks",
+      "damaged": "minecraft:cracked_stone_bricks"
+    },
+    {
+      "char": "P",
+      "block": "minecraft:spruce_planks"
+    },
+    {
+      "char": "R",
+      "block": "minecraft:dark_oak_planks"
+    },
+    {
+      "char": "T",
+      "block": "minecraft:stripped_spruce_log"
+    },
+    {
+      "char": "W",
+      "block": "minecraft:glass"
     }
   ]
 }
