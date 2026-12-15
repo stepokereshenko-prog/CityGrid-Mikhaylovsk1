@@ -44,7 +44,7 @@ The quarter planner:
 - ignores footpaths and grade-separated bridge/tunnel/layer crossings;
 - walks the resulting planar graph to extract bounded road faces;
 - filters faces by configurable area limits;
-- assigns building footprints to containing quarter polygons;
+- assigns building footprints to containing quarter polygons using a configurable spatial bucket index, avoiding a full buildings × quarters scan;
 - labels centre, inner and outskirts zones using the configured projection
   origin as the city-centre reference, with a square central zone;
 - sorts generation order from the outermost quarters toward the centre.
