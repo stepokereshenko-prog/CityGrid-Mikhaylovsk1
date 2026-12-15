@@ -6,6 +6,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from osm_to_citygrid import convert, project, classify, district_for
+from citygrid_validate import validate_data
 
 
 class OSMConverterTests(unittest.TestCase):
@@ -47,6 +48,25 @@ class OSMConverterTests(unittest.TestCase):
             self.assertTrue(any(f["district"] == "harmony" for f in features))
             self.assertTrue(dst.exists())
             self.assertEqual(json.loads(dst.read_text())["tile_count"], result["tile_count"])
+
+    def test_validator_accepts_converter_output_and_detects_bad_counts(self):
+        xml = """<?xml version="1.0"?>
+        <osm version="0.6">
+          <node id="1" lat="45.1310" lon="42.0270"/>
+          <node id="2" lat="45.1310" lon="42.0272"/>
+          <node id="3" lat="45.1312" lon="42.0272"/>
+          <node id="4" lat="45.1312" lon="42.0270"/>
+          <way id="77"><nd ref="1"/><nd ref="2"/><nd ref="3"/><nd ref="4"/><nd ref="1"/>
+            <tag k="building" v="yes"/></way>
+        </osm>"""
+        with tempfile.TemporaryDirectory() as td:
+            src = Path(td) / "validator.osm"
+            dst = Path(td) / "validator.json"
+            src.write_text(xml, encoding="utf-8")
+            result = convert(src, dst, 42.0270, 45.1310, 0.5, 256)
+            self.assertEqual(validate_data(result), [])
+            result["counts"]["building"] = 99
+            self.assertTrue(any("counts mismatch" in e for e in validate_data(result)))
 
     def test_multipolygon_outer_segments_and_inner_hole(self):
         xml = """<?xml version="1.0"?>
