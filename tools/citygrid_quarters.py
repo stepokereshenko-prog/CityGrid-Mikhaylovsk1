@@ -1,0 +1,343 @@
+#!/usr/bin/env python3
+"""Derive road-bounded urban quarters from CityGrid OSM v2 data.
+
+The planner is a development-time geometry stage. It does not place Minecraft
+blocks. It splits road centre lines at intersections, extracts bounded planar
+faces, assigns building footprints, and orders quarters from outskirts inward.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import math
+from collections import defaultdict
+from pathlib import Path
+
+EXCLUDED_ROADS = {"footway", "cycleway", "path", "steps", "bridleway", "track"}
+EPS = 1e-9
+
+
+def point_in_ring(point, ring):
+    x, z = point
+    inside = False
+    j = len(ring) - 1
+    for i, current in enumerate(ring):
+        xi, zi = current
+        xj, zj = ring[j]
+        if (zi > z) != (zj > z):
+            crossing_x = (xj - xi) * (z - zi) / ((zj - zi) or EPS) + xi
+            if x < crossing_x:
+                inside = not inside
+        j = i
+    return inside
+
+
+def ring_centroid(ring):
+    area2 = cx = cz = 0.0
+    for i in range(len(ring) - 1):
+        x1, z1 = ring[i]
+        x2, z2 = ring[i + 1]
+        cross = x1 * z2 - x2 * z1
+        area2 += cross
+        cx += (x1 + x2) * cross
+        cz += (z1 + z2) * cross
+    if abs(area2) < EPS:
+        points = ring[:-1] if len(ring) > 1 else ring
+        return (sum(p[0] for p in points) / len(points),
+                sum(p[1] for p in points) / len(points))
+    return cx / (3 * area2), cz / (3 * area2)
+
+
+def polygon_area(ring):
+    return abs(sum(ring[i][0] * ring[i + 1][1] -
+                   ring[i + 1][0] * ring[i][1]
+                   for i in range(len(ring) - 1))) / 2.0
+
+
+def _cross(ax, az, bx, bz):
+    return ax * bz - az * bx
+
+
+def segment_intersection(a, b, c, d):
+    """Return (t,u) for a proper or endpoint intersection; ignore collinear overlaps."""
+    rx, rz = b[0] - a[0], b[1] - a[1]
+    sx, sz = d[0] - c[0], d[1] - c[1]
+    den = _cross(rx, rz, sx, sz)
+    if abs(den) < EPS:
+        return None
+    qpx, qpz = c[0] - a[0], c[1] - a[1]
+    t = _cross(qpx, qpz, sx, sz) / den
+    u = _cross(qpx, qpz, rx, rz) / den
+    if -EPS <= t <= 1 + EPS and -EPS <= u <= 1 + EPS:
+        return max(0.0, min(1.0, t)), max(0.0, min(1.0, u))
+    return None
+
+
+def _segment_cells(a, b, cell_size):
+    min_x, max_x = sorted((a[0], b[0]))
+    min_z, max_z = sorted((a[1], b[1]))
+    for gx in range(math.floor(min_x / cell_size), math.floor(max_x / cell_size) + 1):
+        for gz in range(math.floor(min_z / cell_size), math.floor(max_z / cell_size) + 1):
+            yield gx, gz
+
+
+def build_planar_graph(roads, cell_size=128.0):
+    """Split road segments at intersections and return an undirected planar graph."""
+    segments = []
+    for feature in roads:
+        tags = feature.get("tags", {})
+        if tags.get("highway") in EXCLUDED_ROADS:
+            continue
+        coords = feature.get("coordinates", [])
+        for a, b in zip(coords, coords[1:]):
+            if math.dist(a, b) > 0.05:
+                segments.append((tuple(a), tuple(b)))
+
+    cuts = [[0.0, 1.0] for _ in segments]
+    buckets = defaultdict(list)
+    for index, (a, b) in enumerate(segments):
+        for cell in _segment_cells(a, b, cell_size):
+            buckets[cell].append(index)
+
+    candidate_pairs = set()
+    for indices in buckets.values():
+        unique = sorted(set(indices))
+        for i, left in enumerate(unique):
+            for right in unique[i + 1:]:
+                candidate_pairs.add((left, right))
+
+    intersection_count = 0
+    for left, right in sorted(candidate_pairs):
+        a, b = segments[left]
+        c, d = segments[right]
+        hit = segment_intersection(a, b, c, d)
+        if hit is None:
+            continue
+        t, u = hit
+        cuts[left].append(t)
+        cuts[right].append(u)
+        if EPS < t < 1 - EPS or EPS < u < 1 - EPS:
+            intersection_count += 1
+
+    adjacency = defaultdict(set)
+    vertices = {}
+
+    def vertex_id(point):
+        key = (round(point[0], 2), round(point[1], 2))
+        vertices[key] = key
+        return key
+
+    edge_count = 0
+    for (a, b), values in zip(segments, cuts):
+        values = sorted(set(round(v, 10) for v in values))
+        points = [(a[0] + (b[0] - a[0]) * t,
+                   a[1] + (b[1] - a[1]) * t) for t in values]
+        ids = [vertex_id(p) for p in points]
+        for u, v in zip(ids, ids[1:]):
+            if u != v and v not in adjacency[u]:
+                adjacency[u].add(v)
+                adjacency[v].add(u)
+                edge_count += 1
+    return vertices, adjacency, {"road_segments": len(segments),
+                                 "candidate_segment_pairs": len(candidate_pairs),
+                                 "intersections_split": intersection_count,
+                                 "graph_edges": edge_count,
+                                 "graph_vertices": len(vertices)}
+
+
+def extract_faces(vertices, adjacency, min_area=400.0, max_area=2_000_000.0):
+    """Walk directed half-edges; positive signed faces are bounded left-hand faces."""
+    ordered = {
+        vertex: sorted(neighbours,
+                       key=lambda n: math.atan2(n[1] - vertex[1], n[0] - vertex[0]))
+        for vertex, neighbours in adjacency.items()
+    }
+    visited = set()
+    faces = []
+    for start_u in sorted(ordered):
+        for start_v in ordered[start_u]:
+            if (start_u, start_v) in visited:
+                continue
+            u, v = start_u, start_v
+            ring = []
+            closed = False
+            for _ in range(max(8, len(ordered) * 4)):
+                if (u, v) in visited:
+                    closed = (u, v) == (start_u, start_v)
+                    break
+                visited.add((u, v))
+                ring.append(u)
+                neighbours = ordered.get(v, [])
+                try:
+                    reverse_index = neighbours.index(u)
+                except ValueError:
+                    break
+                # Previous CCW neighbour keeps the traversed face on the left.
+                w = neighbours[(reverse_index - 1) % len(neighbours)]
+                u, v = v, w
+                if (u, v) == (start_u, start_v):
+                    closed = True
+                    break
+            if not closed or len(ring) < 3:
+                continue
+            closed_ring = ring + [ring[0]]
+            signed_area = sum(closed_ring[i][0] * closed_ring[i + 1][1] -
+                              closed_ring[i + 1][0] * closed_ring[i][1]
+                              for i in range(len(closed_ring) - 1)) / 2.0
+            area = abs(signed_area)
+            if signed_area <= EPS or not (min_area <= area <= max_area):
+                continue
+            centroid = ring_centroid(closed_ring)
+            faces.append({"ring": [[round(x, 2), round(z, 2)] for x, z in closed_ring],
+                          "area_blocks2": round(area, 2),
+                          "centroid": [round(centroid[0], 2), round(centroid[1], 2)]})
+    faces.sort(key=lambda f: (f["centroid"][0], f["centroid"][1], f["area_blocks2"]))
+    return faces
+
+
+def feature_centroid(feature):
+    geometry = feature.get("geometry")
+    coords = feature.get("coordinates", [])
+    if geometry == "Polygon":
+        return ring_centroid(coords)
+    if geometry == "MultiPolygon":
+        weighted = []
+        for polygon in coords:
+            if not polygon:
+                continue
+            outer = polygon[0]
+            area = polygon_area(outer)
+            if area > EPS:
+                weighted.append((ring_centroid(outer), area))
+        if weighted:
+            total = sum(a for _, a in weighted)
+            return (sum(c[0] * a for c, a in weighted) / total,
+                    sum(c[1] * a for c, a in weighted) / total)
+    points = coords if geometry == "LineString" else []
+    if points:
+        return (sum(p[0] for p in points) / len(points),
+                sum(p[1] for p in points) / len(points))
+    return None
+
+
+def building_inside(building, point):
+    geometry = building.get("geometry")
+    coords = building.get("coordinates", [])
+    if geometry == "Polygon":
+        return point_in_ring(point, coords)
+    if geometry == "MultiPolygon":
+        for polygon in coords:
+            if not polygon or not point_in_ring(point, polygon[0]):
+                continue
+            if not any(point_in_ring(point, hole) for hole in polygon[1:]):
+                return True
+    return False
+
+
+def plan(data, min_area=400.0, max_area=2_000_000.0, core_fraction=0.18,
+         middle_fraction=0.55):
+    if data.get("format") != "citygrid-osm-v2":
+        raise ValueError("Expected citygrid-osm-v2 input")
+    features = [f for tile in data.get("tiles", {}).values() for f in tile]
+    roads = [f for f in features if f.get("kind") == "road"]
+    buildings = [f for f in features if f.get("kind") == "building"]
+    vertices, adjacency, diagnostics = build_planar_graph(roads)
+    faces = extract_faces(vertices, adjacency, min_area, max_area)
+
+    city_extent = max((max(abs(p[0]), abs(p[1])) for f in faces
+                       for p in f["ring"]), default=0.0)
+    core_limit = city_extent * core_fraction
+    middle_limit = city_extent * middle_fraction
+
+    quarters = []
+    assigned_buildings = set()
+    for index, face in enumerate(faces, start=1):
+        ring = face["ring"]
+        centroid = face["centroid"]
+        members = []
+        harmony_count = 0
+        for building in buildings:
+            center = feature_centroid(building)
+            if center and building_inside({"geometry": "Polygon", "coordinates": ring}, center):
+                members.append(building["id"])
+                assigned_buildings.add(building["id"])
+                if building.get("district") == "harmony":
+                    harmony_count += 1
+        radius = max(abs(centroid[0]), abs(centroid[1]))
+        if radius <= core_limit:
+            zone = "center"
+        elif radius <= middle_limit:
+            zone = "inner"
+        else:
+            zone = "outskirts"
+        district = "harmony" if members and harmony_count > len(members) / 2 else "mikhaylovsk"
+        quarters.append({
+            "id": f"quarter/{index:05d}",
+            "geometry": "Polygon",
+            "coordinates": [ring],
+            "centroid": centroid,
+            "area_blocks2": face["area_blocks2"],
+            "zone": zone,
+            "district": district,
+            "building_count": len(members),
+            "building_ids": sorted(members)
+        })
+
+    # Explicit generation sequence: outermost quarters first, central square last.
+    quarters.sort(key=lambda q: (
+        -max(abs(q["centroid"][0]), abs(q["centroid"][1])),
+        q["centroid"][0], q["centroid"][1], q["id"]
+    ))
+    for order, quarter in enumerate(quarters, start=1):
+        quarter["generation_order"] = order
+
+    return {
+        "format": "citygrid-quarters-v1",
+        "source_format": data["format"],
+        "center": {"x": 0.0, "z": 0.0, "basis": "configured OSM projection origin"},
+        "layout": "road_bounded_quarters",
+        "center_shape": "square",
+        "generation_direction": "outskirts_to_center",
+        "generation_order": [q["id"] for q in quarters],
+        "parameters": {"minimum_quarter_area_blocks2": min_area,
+                       "maximum_quarter_area_blocks2": max_area,
+                       "center_square_half_extent_blocks": round(core_limit, 2),
+                       "inner_zone_limit_blocks": round(middle_limit, 2)},
+        "diagnostics": {
+            **diagnostics,
+            "bounded_quarters": len(quarters),
+            "buildings_total": len(buildings),
+            "buildings_assigned": len(assigned_buildings),
+            "buildings_unassigned": len(buildings) - len(assigned_buildings)
+        },
+        "quarters": quarters
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("input", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--min-area", type=float, default=400.0)
+    parser.add_argument("--max-area", type=float, default=2_000_000.0)
+    parser.add_argument("--core-fraction", type=float, default=0.18)
+    parser.add_argument("--middle-fraction", type=float, default=0.55)
+    args = parser.parse_args()
+    if args.min_area <= 0 or args.max_area <= args.min_area:
+        parser.error("area limits must be positive and max-area must exceed min-area")
+    if not (0 < args.core_fraction < args.middle_fraction < 1):
+        parser.error("fractions must satisfy 0 < core-fraction < middle-fraction < 1")
+    data = json.loads(args.input.read_text(encoding="utf-8"))
+    result = plan(data, args.min_area, args.max_area,
+                  args.core_fraction, args.middle_fraction)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")) + "\n",
+                           encoding="utf-8")
+    print(json.dumps({"output": str(args.output), **result["diagnostics"],
+                      "zones": {z: sum(q["zone"] == z for q in result["quarters"])
+                                for z in ("outskirts", "inner", "center")}},
+                     ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()
