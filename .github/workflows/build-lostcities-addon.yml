@@ -1,0 +1,46 @@
+name: Build Lost Cities addon
+
+on:
+  push:
+    branches:
+      - lostcities-addon-prototype
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Validate JSON assets
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          files = sorted(Path("addon/data").rglob("*.json"))
+          if not files:
+              raise SystemExit("No JSON assets found")
+          for path in files:
+              with path.open(encoding="utf-8") as f:
+                  json.load(f)
+              print("JSON OK:", path)
+          PY
+
+      - name: Package low-code mod
+        run: |
+          mkdir -p build
+          cd addon
+          zip -qr ../build/citygrid-lostcities-addon-0.1.0.jar META-INF data pack.mcmeta
+
+      - name: Verify JAR structure
+        run: |
+          unzip -l build/citygrid-lostcities-addon-0.1.0.jar
+          unzip -t build/citygrid-lostcities-addon-0.1.0.jar
+
+      - name: Upload JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: citygrid-lostcities-addon-0.1.0
+          path: build/citygrid-lostcities-addon-0.1.0.jar
+          if-no-files-found: error
