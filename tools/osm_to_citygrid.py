@@ -228,7 +228,7 @@ def convert(source: Path, destination: Path, lon0: float, lat0: float,
         tiles[f"{tx},{tz}"].append(feature)
 
     output = {
-        "format": "citygrid-osm-v1",
+        "format": "citygrid-osm-v2",
         "projection": "local-equirectangular",
         "origin": {"longitude": lon0, "latitude": lat0},
         "scale_blocks_per_metre": scale,
