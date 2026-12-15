@@ -100,6 +100,31 @@ class OSMConverterTests(unittest.TestCase):
         self.assertEqual(result["quarters"][1]["building_count"], 1)
         self.assertEqual(result["generation_direction"], "outskirts_to_center")
 
+    def test_quarter_output_contains_lossless_building_placement_records(self):
+        def road(fid, coords):
+            return {"id": fid, "kind": "road", "geometry": "LineString",
+                    "coordinates": coords, "tags": {"highway": "residential"}}
+        roads = [
+            road("r1", [[0, 0], [100, 0]]),
+            road("r2", [[100, 0], [100, 100]]),
+            road("r3", [[100, 100], [0, 100]]),
+            road("r4", [[0, 100], [0, 0]])
+        ]
+        house = {"id": "house/1", "kind": "building", "geometry": "Polygon",
+                 "coordinates": [[20, 20], [40, 20], [40, 35], [20, 35], [20, 20]],
+                 "district": "mikhaylovsk",
+                 "tags": {"building": "house", "building:levels": "2", "name": "Дом"}}
+        result = plan({"format": "citygrid-osm-v2",
+                       "tiles": {"0,0": roads + [house]}},
+                      min_area=100, max_area=50000)
+        placement = result["quarters"][0]["building_placements"][0]
+        self.assertEqual(placement["id"], "house/1")
+        self.assertEqual(placement["building_type"], "house")
+        self.assertEqual(placement["levels"], 2)
+        self.assertEqual(placement["footprint_area_blocks2"], 300.0)
+        self.assertEqual(placement["coordinates"], house["coordinates"])
+        self.assertEqual(placement["bounds"], [20, 20, 40, 35])
+
     def test_quarter_spatial_index_covers_faces_across_cells(self):
         faces = [{"ring": [[-10, -10], [300, -10], [300, 300],
                            [-10, 300], [-10, -10]]}]
