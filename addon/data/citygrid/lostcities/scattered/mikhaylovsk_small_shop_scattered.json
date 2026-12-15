@@ -1,0 +1,9 @@
+{
+  "buildings": [
+    "citygrid:mikhaylovsk_small_shop"
+  ],
+  "rotatable": true,
+  "terrainheight": "highest",
+  "terrainfix": "none",
+  "heightoffset": -3
+}
