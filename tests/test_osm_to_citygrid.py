@@ -350,6 +350,27 @@ class OSMConverterTests(unittest.TestCase):
         self.assertEqual(diagnostics["street_chunks"], 5)
         self.assertGreaterEqual(asset["radius"], 128)
 
+
+    def test_lostcities_export_accepts_archived_citygrid_v1_map(self):
+        data = {
+            "schema": "citygrid.city.v1",
+            "features": [
+                {"osm_type": "way", "osm_id": "house-1", "kind": "building",
+                 "geometry": [[1, 1], [9, 1], [9, 9], [1, 9], [1, 1]],
+                 "closed": True, "tags": {"building": "house"}},
+                {"osm_type": "way", "osm_id": "road-1", "kind": "road",
+                 "geometry": [[-20, 8], [40, 8]],
+                 "closed": False, "tags": {"highway": "residential"}}
+            ]
+        }
+        asset, diagnostics = export_predefined_city(data)
+        self.assertEqual(len(asset["buildings"]), 1)
+        self.assertEqual(asset["buildings"][0]["building"],
+                         "citygrid:mikhaylovsk_house")
+        self.assertEqual(diagnostics["source_buildings"], 1)
+        self.assertEqual(diagnostics["source_road_features"], 1)
+        self.assertEqual(diagnostics["street_chunks"], 5)
+
     def test_lostcities_export_rejects_wrong_input_schema(self):
         with self.assertRaises(ValueError):
             export_predefined_city({"format": "unknown", "tiles": {}})
