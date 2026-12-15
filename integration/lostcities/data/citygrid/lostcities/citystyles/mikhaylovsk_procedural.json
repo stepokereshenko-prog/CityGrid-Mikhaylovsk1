@@ -1,0 +1,12 @@
+{
+  "inherit": "lostcities:citystyle_standard",
+  "style": "lostcities:standard",
+  "selectors": {
+    "buildings": [
+      {
+        "factor": 5,
+        "value": "citygrid:apartment_block"
+      }
+    ]
+  }
+}
