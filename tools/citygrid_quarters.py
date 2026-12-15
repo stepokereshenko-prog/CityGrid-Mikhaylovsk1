@@ -88,6 +88,16 @@ def build_planar_graph(roads, cell_size=128.0):
         tags = feature.get("tags", {})
         if tags.get("highway") in EXCLUDED_ROADS:
             continue
+        # Grade-separated crossings must not create false at-grade junctions.
+        if tags.get("bridge", "no") not in {"no", "false", "0", ""}:
+            continue
+        if tags.get("tunnel", "no") not in {"no", "false", "0", ""}:
+            continue
+        try:
+            if int(tags.get("layer", "0")) != 0:
+                continue
+        except ValueError:
+            continue
         coords = feature.get("coordinates", [])
         for a, b in zip(coords, coords[1:]):
             if math.dist(a, b) > 0.05:
