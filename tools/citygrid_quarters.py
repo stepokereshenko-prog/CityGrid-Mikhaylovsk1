@@ -253,8 +253,12 @@ def building_placement_record(building):
     """Return a deterministic, lossless footprint record for later runtime placement."""
     geometry = building.get("geometry")
     coords = building.get("coordinates", [])
-    polygons = [coords] if geometry == "Polygon" else coords if geometry == "MultiPolygon" else []
-    valid = [polygon for polygon in polygons if polygon and len(polygon[0]) >= 4]
+    # CityGrid v2 stores Polygon as a single flat ring and MultiPolygon
+    # as a list of polygons, each containing an outer ring and optional holes.
+    polygons = [[coords]] if geometry == "Polygon" else coords if geometry == "MultiPolygon" else []
+    valid = [polygon for polygon in polygons
+             if polygon and len(polygon[0]) >= 4 and
+             all(len(ring) >= 4 for ring in polygon)]
     if not valid:
         return None
     all_outer_points = [point for polygon in valid for point in polygon[0]]
