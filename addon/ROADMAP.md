@@ -32,6 +32,8 @@ must not replace the terrain generator or create a separate flat world.
    - [x] Exclude footpaths and tagged grade-separated crossings from block topology.
    - [x] Assign building footprints to quarters and classify centre/inner/outskirts.
    - [x] Produce deterministic generation order from outskirts toward the centre.
+   - [x] Export per-building footprint placement records grouped by quarter.
+   - [ ] Generate road corridors, setbacks and collision-free building envelopes.
    - [ ] Audit roundabouts, disconnected networks, road-width buffers and quarter geometry on the real city extract.
    - [ ] Replace tag-only Harmony inference with a verified district boundary polygon.
 
