@@ -19,18 +19,23 @@ jobs:
           import json
           from pathlib import Path
           files = sorted(Path("addon/data").rglob("*.json"))
-          profile = Path("distribution/config/lostcities/profiles/citygrid_mikhaylovsk.json")
+          profiles = {
+              "citygrid_mikhaylovsk.json": "citygrid:mikhaylovsk",
+              "citygrid_random_houses.json": "citygrid:random_houses",
+          }
           if not files:
               raise SystemExit("No JSON assets found")
           for path in files:
               with path.open(encoding="utf-8") as f:
                   json.load(f)
               print("JSON OK:", path)
-          with profile.open(encoding="utf-8") as f:
-              profile_data = json.load(f)
-          if profile_data.get("lostcity", {}).get("worldStyle") != "citygrid:mikhaylovsk":
-              raise SystemExit("CityGrid profile must select citygrid:mikhaylovsk")
-          print("PROFILE OK:", profile)
+          for filename, expected_style in profiles.items():
+              profile = Path("distribution/config/lostcities/profiles") / filename
+              with profile.open(encoding="utf-8") as f:
+                  profile_data = json.load(f)
+              if profile_data.get("lostcity", {}).get("worldStyle") != expected_style:
+                  raise SystemExit(f"{filename} must select {expected_style}")
+              print("PROFILE OK:", profile)
           PY
 
       # Includes quarter geometry, road corridor and placement-conflict tests.
