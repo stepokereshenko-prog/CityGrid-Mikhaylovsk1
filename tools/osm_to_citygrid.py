@@ -206,7 +206,8 @@ def convert(source: Path, destination: Path, lon0: float, lat0: float,
                         "building", "building:levels", "building:part", "name", "name:ru",
                         "highway", "surface", "width", "lanes", "landuse", "leisure",
                         "natural", "water", "waterway", "amenity", "shop", "office",
-                        "addr:street", "addr:housenumber", "addr:suburb", "addr:neighbourhood"
+                        "addr:street", "addr:housenumber", "addr:suburb", "addr:neighbourhood",
+                        "bridge", "tunnel", "layer", "junction"
                     }}
                     features.append({
                         "id": f"way/{elem.attrib.get('id', '')}",
