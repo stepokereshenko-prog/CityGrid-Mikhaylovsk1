@@ -470,9 +470,11 @@ def _garage_access_field(component, cell_size, road_corridors):
                         "distance_blocks": distance
                     }
     parents = {}
+    distances = {}
     queue = deque()
     for cell in sorted(targets, key=lambda item: (item[1], item[0])):
         parents[cell] = None
+        distances[cell] = 0
         queue.append(cell)
     while queue:
         cell = queue.popleft()
@@ -480,8 +482,9 @@ def _garage_access_field(component, cell_size, road_corridors):
                           (cell[0], cell[1] - 1), (cell[0], cell[1] + 1)):
             if neighbour in available and neighbour not in parents:
                 parents[neighbour] = cell
+                distances[neighbour] = distances[cell] + 1
                 queue.append(neighbour)
-    return {"parents": parents, "targets": targets}
+    return {"parents": parents, "distances": distances, "targets": targets}
 
 
 def _garage_access_route(pad_cells, access_field, cell_size,
@@ -497,10 +500,11 @@ def _garage_access_route(pad_cells, access_field, cell_size,
     reachable = [cell for cell in pad_edge if cell in parents]
     if not reachable:
         return None
+    distances = access_field["distances"]
     start = min(reachable, key=lambda cell: (
-        self_distance(cell, parents, cell_size), cell[1], cell[0]
+        distances[cell], cell[1], cell[0]
     ))
-    length = self_distance(start, parents, cell_size)
+    length = distances[start] * cell_size
     if length > max_distance_blocks:
         return None
     path = []
@@ -518,15 +522,6 @@ def _garage_access_route(pad_cells, access_field, cell_size,
         "grid_cells": [[gx, gz] for gx, gz in path],
         "status": "connected"
     }
-
-
-def self_distance(cell, parents, cell_size):
-    steps = 0
-    cursor = cell
-    while parents[cursor] is not None:
-        steps += 1
-        cursor = parents[cursor]
-    return steps * cell_size
 
 
 def _garage_pad_options(component, cell_size, road_corridors, limit=8):
