@@ -14,7 +14,7 @@
  import ru.citygrid.terrain.CityTerrainModel;
  import ru.citygrid.terrain.NaturalTerrainFit;
  
-@@ -29,6 +36,11 @@
+@@ -29,6 +36,16 @@
  @Mod(CityGridMod.MOD_ID)
  public final class CityGridMod {
      public static final String MOD_ID = "citygrid";
@@ -29,7 +29,7 @@
 +    private boolean autoGenerationDisabled;
 +    private int autoTickCounter;
      private static volatile CityTerrainModel terrainModel;
-@@ -67,11 +79,93 @@
+@@ -67,11 +84,93 @@
              .then(Commands.literal("help")
                  .executes(context -> {
                      context.getSource().sendSuccess(() -> Component.literal(
