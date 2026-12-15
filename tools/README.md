@@ -45,6 +45,7 @@ The quarter planner:
 - walks the resulting planar graph to extract bounded road faces;
 - filters faces by configurable area limits;
 - assigns building footprints to containing quarter polygons using a configurable spatial bucket index, avoiding a full buildings × quarters scan;
+- emits per-building placement records with original Polygon/MultiPolygon rings (including holes), bounds, centroid, footprint area, district, building type, and known level count;
 - labels centre, inner and outskirts zones using the configured projection
   origin as the city-centre reference, with a square central zone;
 - sorts generation order from the outermost quarters toward the centre.
@@ -60,7 +61,8 @@ Useful options include `--min-area`, `--max-area`, `--core-fraction`, and
 - Quarter polygons follow road centre lines. Road-width buffers, sidewalks,
   setbacks, courtyards and building placement clearances are not generated yet.
 - Building assignment is centroid-based; unusual concave footprints can be
-  misassigned if their centroid falls outside the footprint.
+  misassigned if their centroid falls outside the footprint. Placement records
+  preserve source footprints but do not yet rotate, resize, or place structures.
 - Harmony labels are tag-derived, not boundary-polygon-derived.
 - The full seven-part Mikhaylovsk extract still needs a fresh conversion and
   geometry audit. No full-city quarter count is claimed until that run succeeds.
