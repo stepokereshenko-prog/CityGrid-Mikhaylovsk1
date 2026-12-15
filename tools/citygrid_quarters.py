@@ -449,6 +449,74 @@ def road_corridors_for_quarter(face, road_index, tolerance=0.5):
     return corridors
 
 
+def _garage_access_route(pad_cells, component, cell_size, road_corridors,
+                         max_distance_blocks=48.0):
+    """Find a clear 4-neighbour driveway path from a pad edge to a road corridor."""
+    available = set(component) - set(pad_cells)
+    if not available or not road_corridors:
+        return None
+    pad_edge = []
+    for gx, gz in pad_cells:
+        if any(neighbour not in pad_cells for neighbour in (
+            (gx - 1, gz), (gx + 1, gz), (gx, gz - 1), (gx, gz + 1)
+        )):
+            pad_edge.append((gx, gz))
+
+    targets = {}
+    for cell in available:
+        center = ((cell[0] + 0.5) * cell_size,
+                  (cell[1] + 0.5) * cell_size)
+        for corridor in road_corridors:
+            centerline = corridor.get("centerline")
+            if not centerline or len(centerline) != 2:
+                continue
+            distance = point_segment_distance(center, centerline[0], centerline[1])
+            road_half_width = corridor["estimated_width_blocks"] / 2.0
+            if distance <= road_half_width + cell_size * 1.5:
+                previous = targets.get(cell)
+                if previous is None or distance < previous["distance_blocks"]:
+                    targets[cell] = {
+                        "road_id": corridor["road_id"],
+                        "distance_blocks": distance
+                    }
+
+    queue = deque()
+    parents = {}
+    for cell in sorted(pad_edge, key=lambda item: (item[1], item[0])):
+        parents[cell] = None
+        queue.append(cell)
+    goal = None
+    while queue:
+        cell = queue.popleft()
+        if cell in targets:
+            goal = cell
+            break
+        for neighbour in ((cell[0] - 1, cell[1]), (cell[0] + 1, cell[1]),
+                          (cell[0], cell[1] - 1), (cell[0], cell[1] + 1)):
+            if neighbour in available and neighbour not in parents:
+                parents[neighbour] = cell
+                queue.append(neighbour)
+    if goal is None:
+        return None
+
+    path = []
+    cursor = goal
+    while cursor is not None:
+        path.append(cursor)
+        cursor = parents[cursor]
+    path.reverse()
+    length = max(0, len(path) - 1) * cell_size
+    if length > max_distance_blocks:
+        return None
+    target = targets[goal]
+    return {
+        "road_id": target["road_id"],
+        "length_blocks": round(length, 2),
+        "grid_cells": [[gx, gz] for gx, gz in path],
+        "status": "connected"
+    }
+
+
 def _garage_pad_options(component, cell_size, road_corridors, limit=8):
     """Fit deterministic rectangular garage pads wholly inside a free-cell component."""
     occupied = set(component)
@@ -474,6 +542,11 @@ def _garage_pad_options(component, cell_size, road_corridors, limit=8):
                     continue
                 center = ((x + width_cells / 2) * cell_size,
                           (z + depth_cells / 2) * cell_size)
+                access_route = _garage_access_route(
+                    cells, occupied, cell_size, road_corridors
+                )
+                if access_route is None:
+                    continue
                 nearest = None
                 for corridor in road_corridors:
                     centerline = corridor.get("centerline")
@@ -501,7 +574,8 @@ def _garage_pad_options(component, cell_size, road_corridors, limit=8):
                     "nearest_road_id": nearest["road_id"] if nearest else None,
                     "distance_to_road_blocks": round(nearest["distance_blocks"], 2)
                         if nearest else None,
-                    "road_alignment": nearest["alignment"] if nearest else "unoriented"
+                    "road_alignment": nearest["alignment"] if nearest else "unoriented",
+                    "driveway_access": access_route
                 })
     options.sort(key=lambda item: (
         item["distance_to_road_blocks"] is None,
