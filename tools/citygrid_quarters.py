@@ -445,6 +445,111 @@ def road_corridors_for_quarter(face, road_index, tolerance=0.5):
     return corridors
 
 
+def find_open_space_candidates(quarter, cell_size=4.0, minimum_area=64.0):
+    """Raster-sample quarter interiors and group unoccupied cells into usable patches."""
+    ring = quarter["coordinates"][0]
+    min_x, min_z, max_x, max_z = ring_bounds(ring)
+    x_start, z_start = math.floor(min_x / cell_size), math.floor(min_z / cell_size)
+    x_end, z_end = math.floor(max_x / cell_size), math.floor(max_z / cell_size)
+    free = set()
+    buildings = [
+        _feature_polygons(item["geometry"], item["coordinates"])
+        for item in quarter["building_placements"]
+    ]
+    road_rings = [
+        corridor["coordinates"][0]
+        for corridor in quarter["road_corridors"]
+    ]
+    for gx in range(x_start, x_end + 1):
+        cx = (gx + 0.5) * cell_size
+        for gz in range(z_start, z_end + 1):
+            cz = (gz + 0.5) * cell_size
+            point = (cx, cz)
+            if not point_in_ring(point, ring):
+                continue
+            blocked = False
+            for polygons in buildings:
+                for polygon in polygons:
+                    if not polygon:
+                        continue
+                    if _point_in_polygon(point, polygon):
+                        blocked = True
+                        break
+                    if any(point_segment_distance(point, a, b) <
+                           BUILDING_CLEARANCE_BLOCKS
+                           for a, b in _ring_edges(polygon[0])):
+                        blocked = True
+                        break
+                if blocked:
+                    break
+            if blocked or any(point_in_ring(point, road_ring)
+                              for road_ring in road_rings):
+                continue
+            free.add((gx, gz))
+
+    candidates = []
+    remaining = set(free)
+    while remaining:
+        seed = min(remaining, key=lambda cell: (cell[1], cell[0]))
+        remaining.remove(seed)
+        stack = [seed]
+        component = []
+        while stack:
+            cell = stack.pop()
+            component.append(cell)
+            gx, gz = cell
+            for neighbour in ((gx - 1, gz), (gx + 1, gz),
+                              (gx, gz - 1), (gx, gz + 1)):
+                if neighbour in remaining:
+                    remaining.remove(neighbour)
+                    stack.append(neighbour)
+        area = len(component) * cell_size * cell_size
+        if area < minimum_area:
+            continue
+        xs = [cell[0] for cell in component]
+        zs = [cell[1] for cell in component]
+        min_gx, max_gx = min(xs), max(xs)
+        min_gz, max_gz = min(zs), max(zs)
+        width = (max_gx - min_gx + 1) * cell_size
+        depth = (max_gz - min_gz + 1) * cell_size
+        recommended_uses = []
+        if area >= 64.0:
+            recommended_uses.append("yard")
+        if 4.0 <= width <= 12.0 and 4.0 <= depth <= 16.0 and area >= 24.0:
+            recommended_uses.append("garage_pad")
+        rows = defaultdict(list)
+        for gx, gz in component:
+            rows[gz].append(gx)
+        cell_runs = []
+        for gz in sorted(rows):
+            row_x = sorted(rows[gz])
+            run_start = previous = row_x[0]
+            for gx in row_x[1:]:
+                if gx != previous + 1:
+                    cell_runs.append([gz, run_start, previous])
+                    run_start = gx
+                previous = gx
+            cell_runs.append([gz, run_start, previous])
+        candidates.append({
+            "area_blocks2": round(area, 2),
+            "bounds": [round(min_gx * cell_size, 2),
+                       round(min_gz * cell_size, 2),
+                       round((max_gx + 1) * cell_size, 2),
+                       round((max_gz + 1) * cell_size, 2)],
+            "width_blocks": round(width, 2),
+            "depth_blocks": round(depth, 2),
+            "recommended_uses": recommended_uses,
+            "grid": {"cell_size_blocks": cell_size,
+                     "cell_runs_z_xstart_xend": cell_runs}
+        })
+    candidates.sort(key=lambda item: (
+        -item["area_blocks2"], item["bounds"][0], item["bounds"][1]
+    ))
+    for index, candidate in enumerate(candidates, start=1):
+        candidate["id"] = f'{quarter["id"]}/open-space/{index:03d}'
+    return candidates
+
+
 def assess_road_clearance(placement, road_index):
     bounds = placement["bounds"]
     radius = ROAD_SEARCH_RADIUS_BLOCKS
@@ -568,6 +673,10 @@ def plan(data, min_area=400.0, max_area=2_000_000.0, core_fraction=0.18,
             "road_corridors": road_corridors_for_quarter(face, road_width_index)
         })
 
+    # Find candidate yard/garage areas from unoccupied quarter-interior cells.
+    for quarter in quarters:
+        quarter["open_space_candidates"] = find_open_space_candidates(quarter)
+
     # Detect footprint intersections within each quarter before runtime placement.
     for quarter in quarters:
         placements = quarter["building_placements"]
@@ -618,6 +727,9 @@ def plan(data, min_area=400.0, max_area=2_000_000.0, core_fraction=0.18,
             "buildings_unassigned": len(buildings) - len(assigned_buildings),
             "roads_indexed_for_clearance": len(road_width_index["segments"]),
             "road_corridor_segments": sum(len(q["road_corridors"]) for q in quarters),
+            "open_space_candidates": sum(
+                len(q["open_space_candidates"]) for q in quarters
+            ),
             "building_road_clearance_conflicts": sum(
                 item["road_clearance"]["status"] == "road_clearance_conflict"
                 for quarter in quarters for item in quarter["building_placements"]
