@@ -8,6 +8,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from osm_to_citygrid import convert, project, classify, district_for
 from citygrid_validate import validate_data
 from citygrid_quarters import plan, build_planar_graph, extract_faces, index_quarters, point_in_ring
+from osm_to_lostcities_predefined import export_predefined_city
 
 
 class OSMConverterTests(unittest.TestCase):
@@ -312,6 +313,46 @@ class OSMConverterTests(unittest.TestCase):
             self.assertEqual(result["multipolygon_diagnostics"]["multipolygons_converted"], 1)
             self.assertEqual(result["multipolygon_diagnostics"]["multipolygon_member_ways_absorbed"], 3)
             self.assertEqual(result["multipolygon_diagnostics"]["multipolygon_rings_unclosed"], 0)
+
+    def test_lostcities_predefined_export_maps_osm_to_chunk_assets(self):
+        road = {"id": "road/1", "kind": "road", "geometry": "LineString",
+                "coordinates": [[-20, 8], [40, 8]],
+                "tags": {"highway": "residential"}}
+        bridge = {"id": "road/bridge", "kind": "road", "geometry": "LineString",
+                  "coordinates": [[0, 40], [80, 40]],
+                  "tags": {"highway": "primary", "bridge": "yes", "layer": "1"}}
+        small = {"id": "building/small", "kind": "building", "geometry": "Polygon",
+                 "coordinates": [[17, 20], [21, 20], [21, 24],
+                                 [17, 24], [17, 20]],
+                 "tags": {"building": "house"}}
+        large = {"id": "building/large", "kind": "building", "geometry": "Polygon",
+                 "coordinates": [[18, 20], [26, 20], [26, 28],
+                                 [18, 28], [18, 20]],
+                 "tags": {"building": "house"}}
+        data = {"format": "citygrid-osm-v2",
+                "tiles": {"0,0": [road, bridge, small, large]}}
+        asset, diagnostics = export_predefined_city(
+            data, center_chunk_x=10, center_chunk_z=-4
+        )
+        self.assertEqual(asset["dimension"], "minecraft:overworld")
+        self.assertEqual((asset["chunkx"], asset["chunkz"]), (10, -4))
+        self.assertEqual(asset["citystyle"], "citygrid:mikhaylovsk")
+        self.assertEqual(asset["buildings"], [
+            {"building": "citygrid:mikhaylovsk_house", "chunkx": 1, "chunkz": 1}
+        ])
+        self.assertEqual(
+            {(s["chunkx"], s["chunkz"]) for s in asset["streets"]},
+            {(-2, 0), (-1, 0), (0, 0), (1, 0), (2, 0)}
+        )
+        self.assertEqual(diagnostics["source_buildings"], 2)
+        self.assertEqual(diagnostics["unique_building_chunks"], 1)
+        self.assertEqual(diagnostics["building_chunk_collisions"], 1)
+        self.assertEqual(diagnostics["street_chunks"], 5)
+        self.assertGreaterEqual(asset["radius"], 128)
+
+    def test_lostcities_export_rejects_wrong_input_schema(self):
+        with self.assertRaises(ValueError):
+            export_predefined_city({"format": "unknown", "tiles": {}})
 
 
 if __name__ == "__main__":
