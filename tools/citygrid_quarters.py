@@ -449,19 +449,9 @@ def road_corridors_for_quarter(face, road_index, tolerance=0.5):
     return corridors
 
 
-def _garage_access_route(pad_cells, component, cell_size, road_corridors,
-                         max_distance_blocks=48.0):
-    """Find a clear 4-neighbour driveway path from a pad edge to a road corridor."""
-    available = set(component) - set(pad_cells)
-    if not available or not road_corridors:
-        return None
-    pad_edge = []
-    for gx, gz in pad_cells:
-        if any(neighbour not in pad_cells for neighbour in (
-            (gx - 1, gz), (gx + 1, gz), (gx, gz - 1), (gx, gz + 1)
-        )):
-            pad_edge.append((gx, gz))
-
+def _garage_access_field(component, cell_size, road_corridors):
+    """Build one multi-source shortest-path field from free cells beside roads."""
+    available = set(component)
     targets = {}
     for cell in available:
         center = ((cell[0] + 0.5) * cell_size,
@@ -479,42 +469,64 @@ def _garage_access_route(pad_cells, component, cell_size, road_corridors,
                         "road_id": corridor["road_id"],
                         "distance_blocks": distance
                     }
-
-    queue = deque()
     parents = {}
-    for cell in sorted(pad_edge, key=lambda item: (item[1], item[0])):
+    queue = deque()
+    for cell in sorted(targets, key=lambda item: (item[1], item[0])):
         parents[cell] = None
         queue.append(cell)
-    goal = None
     while queue:
         cell = queue.popleft()
-        if cell in targets:
-            goal = cell
-            break
         for neighbour in ((cell[0] - 1, cell[1]), (cell[0] + 1, cell[1]),
                           (cell[0], cell[1] - 1), (cell[0], cell[1] + 1)):
             if neighbour in available and neighbour not in parents:
                 parents[neighbour] = cell
                 queue.append(neighbour)
-    if goal is None:
-        return None
+    return {"parents": parents, "targets": targets}
 
+
+def _garage_access_route(pad_cells, access_field, cell_size,
+                         max_distance_blocks=48.0):
+    """Trace the shortest unobstructed path from a pad edge to the road field."""
+    parents = access_field["parents"]
+    pad_edge = []
+    for gx, gz in pad_cells:
+        if any(neighbour not in pad_cells for neighbour in (
+            (gx - 1, gz), (gx + 1, gz), (gx, gz - 1), (gx, gz + 1)
+        )):
+            pad_edge.append((gx, gz))
+    reachable = [cell for cell in pad_edge if cell in parents]
+    if not reachable:
+        return None
+    start = min(reachable, key=lambda cell: (
+        self_distance(cell, parents, cell_size), cell[1], cell[0]
+    ))
+    length = self_distance(start, parents, cell_size)
+    if length > max_distance_blocks:
+        return None
     path = []
-    cursor = goal
+    cursor = start
     while cursor is not None:
         path.append(cursor)
         cursor = parents[cursor]
-    path.reverse()
-    length = max(0, len(path) - 1) * cell_size
-    if length > max_distance_blocks:
+    target_cell = path[-1]
+    target = access_field["targets"].get(target_cell)
+    if target is None:
         return None
-    target = targets[goal]
     return {
         "road_id": target["road_id"],
         "length_blocks": round(length, 2),
         "grid_cells": [[gx, gz] for gx, gz in path],
         "status": "connected"
     }
+
+
+def self_distance(cell, parents, cell_size):
+    steps = 0
+    cursor = cell
+    while parents[cursor] is not None:
+        steps += 1
+        cursor = parents[cursor]
+    return steps * cell_size
 
 
 def _garage_pad_options(component, cell_size, road_corridors, limit=8):
@@ -531,6 +543,7 @@ def _garage_pad_options(component, cell_size, road_corridors, limit=8):
     # Include compact single-bay and larger two-bay footprints.
     dimensions = [(2, 2), (2, 3), (3, 2), (2, 4),
                   (4, 2), (3, 3), (3, 4), (4, 3)]
+    access_field = _garage_access_field(occupied, cell_size, road_corridors)
     options = []
     for width_cells, depth_cells in dimensions:
         for x in range(min_x, max_x - width_cells + 2):
@@ -543,7 +556,7 @@ def _garage_pad_options(component, cell_size, road_corridors, limit=8):
                 center = ((x + width_cells / 2) * cell_size,
                           (z + depth_cells / 2) * cell_size)
                 access_route = _garage_access_route(
-                    cells, occupied, cell_size, road_corridors
+                    cells, access_field, cell_size
                 )
                 if access_route is None:
                     continue
