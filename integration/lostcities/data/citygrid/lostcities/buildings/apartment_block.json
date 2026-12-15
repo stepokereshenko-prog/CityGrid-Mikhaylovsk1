@@ -1,0 +1,19 @@
+{
+  "filler": "#",
+  "rubble": "#",
+  "refpalette": "citygrid:residential",
+  "minfloors": 2,
+  "maxfloors": 5,
+  "mincellars": 0,
+  "maxcellars": 1,
+  "parts": [
+    {
+      "part": "citygrid:apartment_floor",
+      "top": false
+    },
+    {
+      "part": "citygrid:apartment_roof",
+      "top": true
+    }
+  ]
+}
