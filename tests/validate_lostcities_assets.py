@@ -139,6 +139,78 @@ if scattered_house:
     if scattered_house.get("terrainfix") not in {"none", "clear", "repeatslice"}:
         errors.append("Scattered house has invalid terrainfix")
 
+
+# Validate every CityGrid part, building and scattered asset, not only the
+# original prototype. This catches broken references in weighted random pools.
+for part_path in sorted((ROOT / "parts").glob("*.json")):
+    try:
+        asset = json.loads(part_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        errors.append(f"Invalid JSON {part_path}: {exc}")
+        continue
+    xsize, zsize = asset.get("xsize"), asset.get("zsize")
+    slices = asset.get("slices", [])
+    if not isinstance(xsize, int) or not isinstance(zsize, int) or not (1 <= xsize <= 16 and 1 <= zsize <= 16):
+        errors.append(f"Part {part_path.name} xsize/zsize must be 1..16")
+        continue
+    if not slices:
+        errors.append(f"Part {part_path.name} has no slices")
+    for layer_no, layer in enumerate(slices):
+        if not isinstance(layer, list) or len(layer) != zsize:
+            errors.append(f"Part {part_path.name} slice {layer_no} must contain {zsize} rows")
+            continue
+        for row_no, row in enumerate(layer):
+            if not isinstance(row, str) or len(row) != xsize:
+                errors.append(f"Part {part_path.name} slice {layer_no} row {row_no} must be {xsize} characters")
+                continue
+            unknown = set(row) - palette_chars
+            if unknown:
+                errors.append(f"Part {part_path.name} uses undefined palette chars: {sorted(unknown)}")
+
+for building_path in sorted((ROOT / "buildings").glob("*.json")):
+    try:
+        asset = json.loads(building_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        errors.append(f"Invalid JSON {building_path}: {exc}")
+        continue
+    for part_ref in asset.get("parts", []):
+        name = part_ref.get("part", "")
+        if ":" in name:
+            namespace, path = name.split(":", 1)
+            target = Path("addon/data") / namespace / "lostcities" / "parts" / f"{path}.json"
+        else:
+            target = ROOT / "parts" / f"{name}.json"
+        if not target.exists():
+            errors.append(f"Building {building_path.name} references missing part: {name}")
+    for field in ("filler", "rubble"):
+        value = asset.get(field)
+        if value is not None and (not isinstance(value, str) or len(value) != 1 or value not in palette_chars):
+            errors.append(f"Building {building_path.name} {field} must reference a palette character")
+
+for scattered_path in sorted((ROOT / "scattered").glob("*.json")):
+    try:
+        asset = json.loads(scattered_path.read_text(encoding="utf-8"))
+    except Exception as exc:
+        errors.append(f"Invalid JSON {scattered_path}: {exc}")
+        continue
+    if not asset.get("buildings") and not asset.get("multibuilding"):
+        errors.append(f"Scattered asset {scattered_path.name} needs buildings or multibuilding")
+    for name in asset.get("buildings", []):
+        if ":" in name:
+            namespace, path = name.split(":", 1)
+            target = Path("addon/data") / namespace / "lostcities" / "buildings" / f"{path}.json"
+        else:
+            target = ROOT / "buildings" / f"{name}.json"
+        if not target.exists():
+            errors.append(f"Scattered asset {scattered_path.name} references missing building: {name}")
+
+if random_worldstyle:
+    weights = [entry.get("weight", 0) for entry in random_worldstyle.get("scattered", {}).get("list", [])]
+    if not weights or any(not isinstance(weight, int) or weight <= 0 for weight in weights):
+        errors.append("Random-houses list must have positive integer weights")
+    if len(random_worldstyle.get("scattered", {}).get("list", [])) < 2:
+        errors.append("Random-houses profile must offer multiple building types")
+
 if errors:
     print("\n".join("ERROR: " + e for e in errors))
     raise SystemExit(1)
@@ -149,3 +221,4 @@ print(f"Building slices: {len(part['slices'])}, footprint: {part['xsize']}x{part
 print(f"Building parts: {len(building.get('parts', []))}")
 print(f"World-style city selectors: {len(worldstyle.get('citystyles', []))}")
 print(f"Random-house scattered entries: {len(random_worldstyle.get('scattered', {}).get('list', []))}")
+print(f"Building assets: {len(list((ROOT / 'buildings').glob('*.json')))}; part assets: {len(list((ROOT / 'parts').glob('*.json')))}")
