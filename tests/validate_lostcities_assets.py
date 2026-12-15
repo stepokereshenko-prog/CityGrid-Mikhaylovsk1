@@ -20,6 +20,8 @@ part = load("parts", "mikhaylovsk_house_floor")
 building = load("buildings", "mikhaylovsk_house")
 citystyle = load("citystyles", "mikhaylovsk")
 worldstyle = load("worldstyles", "mikhaylovsk")
+random_worldstyle = load("worldstyles", "random_houses")
+scattered_house = load("scattered", "mikhaylovsk_house_scattered")
 
 # Validate palette characters and block identifiers.
 palette_chars = set()
@@ -102,6 +104,41 @@ if worldstyle:
         if not target.exists() and not value.startswith("citystyle_"):
             errors.append(f"World style references missing city style: {value}")
 
+# Validate the standalone random-house mode. It deliberately has no city styles,
+# so Lost Cities does not form continuous urban districts in this profile.
+if random_worldstyle:
+    if random_worldstyle.get("citystyles") != []:
+        errors.append("Random-houses world style must have an empty citystyles list")
+    scattered = random_worldstyle.get("scattered", {})
+    if scattered.get("areasize", 0) < 1 or not (0.0 <= scattered.get("chance", -1) <= 1.0):
+        errors.append("Random-houses scattered settings have invalid area size/chance")
+    for selector in scattered.get("list", []):
+        name = selector.get("name", "")
+        if not name:
+            errors.append("Random-houses world style has an empty scattered asset name")
+            continue
+        if ":" in name:
+            namespace, path = name.split(":", 1)
+            target = Path("addon/data") / namespace / "lostcities" / "scattered" / f"{path}.json"
+        else:
+            target = ROOT / "scattered" / f"{name}.json"
+        if not target.exists():
+            errors.append(f"World style references missing scattered asset: {name}")
+
+if scattered_house:
+    for name in scattered_house.get("buildings", []):
+        if ":" in name:
+            namespace, path = name.split(":", 1)
+            target = Path("addon/data") / namespace / "lostcities" / "buildings" / f"{path}.json"
+        else:
+            target = ROOT / "buildings" / f"{name}.json"
+        if not target.exists():
+            errors.append(f"Scattered asset references missing building: {name}")
+    if scattered_house.get("terrainheight") not in {"lowest", "average", "highest", "ocean"}:
+        errors.append("Scattered house has invalid terrainheight")
+    if scattered_house.get("terrainfix") not in {"none", "clear", "repeatslice"}:
+        errors.append("Scattered house has invalid terrainfix")
+
 if errors:
     print("\n".join("ERROR: " + e for e in errors))
     raise SystemExit(1)
@@ -111,3 +148,4 @@ print(f"Palette characters: {len(palette_chars)}")
 print(f"Building slices: {len(part['slices'])}, footprint: {part['xsize']}x{part['zsize']}")
 print(f"Building parts: {len(building.get('parts', []))}")
 print(f"World-style city selectors: {len(worldstyle.get('citystyles', []))}")
+print(f"Random-house scattered entries: {len(random_worldstyle.get('scattered', {}).get('list', []))}")
