@@ -7,7 +7,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from osm_to_citygrid import convert, project, classify, district_for
 from citygrid_validate import validate_data
-from citygrid_quarters import plan
+from citygrid_quarters import plan, build_planar_graph, extract_faces
 
 
 class OSMConverterTests(unittest.TestCase):
@@ -99,6 +99,23 @@ class OSMConverterTests(unittest.TestCase):
         self.assertEqual(result["quarters"][1]["zone"], "center")
         self.assertEqual(result["quarters"][1]["building_count"], 1)
         self.assertEqual(result["generation_direction"], "outskirts_to_center")
+
+    def test_grade_separated_roads_do_not_split_quarter_faces(self):
+        def road(fid, coords, tags=None):
+            return {"id": fid, "kind": "road", "geometry": "LineString",
+                    "coordinates": coords,
+                    "tags": {"highway": "residential", **(tags or {})}}
+        roads = [
+            road("a", [[0, 0], [100, 0]]),
+            road("b", [[100, 0], [100, 100]]),
+            road("c", [[100, 100], [0, 100]]),
+            road("d", [[0, 100], [0, 0]]),
+            road("bridge", [[0, 0], [100, 100]], {"bridge": "yes", "layer": "1"})
+        ]
+        vertices, adjacency, diagnostics = build_planar_graph(roads)
+        faces = extract_faces(vertices, adjacency, min_area=100, max_area=50000)
+        self.assertEqual(len(faces), 1)
+        self.assertEqual(faces[0]["area_blocks2"], 10000.0)
 
     def test_multipolygon_outer_segments_and_inner_hole(self):
         xml = """<?xml version="1.0"?>
