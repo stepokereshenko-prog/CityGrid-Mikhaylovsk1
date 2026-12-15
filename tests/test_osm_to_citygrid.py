@@ -7,6 +7,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from osm_to_citygrid import convert, project, classify, district_for
 from citygrid_validate import validate_data
+from citygrid_quarters import plan
 
 
 class OSMConverterTests(unittest.TestCase):
@@ -68,6 +69,36 @@ class OSMConverterTests(unittest.TestCase):
             self.assertEqual(validate_data(exported), [])
             exported["counts"]["building"] = 99
             self.assertTrue(any("counts mismatch" in e for e in validate_data(exported)))
+
+    def test_quarter_planner_extracts_blocks_and_orders_outskirts_first(self):
+        def road(fid, coords):
+            return {"id": fid, "kind": "road", "geometry": "LineString",
+                    "coordinates": coords, "tags": {"highway": "residential"}}
+        def building(fid, x, z):
+            return {"id": fid, "kind": "building", "geometry": "Polygon",
+                    "coordinates": [[x, z], [x + 10, z], [x + 10, z + 10],
+                                    [x, z + 10], [x, z]],
+                    "district": "mikhaylovsk", "tags": {"building": "yes"}}
+        roads = [
+            road("r1", [[0, 0], [100, 0]]),
+            road("r2", [[100, 0], [100, 100]]),
+            road("r3", [[100, 100], [0, 100]]),
+            road("r4", [[0, 100], [0, 0]]),
+            road("r5", [[200, 0], [300, 0]]),
+            road("r6", [[300, 0], [300, 100]]),
+            road("r7", [[300, 100], [200, 100]]),
+            road("r8", [[200, 100], [200, 0]])
+        ]
+        data = {"format": "citygrid-osm-v2",
+                "tiles": {"0,0": roads + [building("b1", 20, 20)]}}
+        result = plan(data, min_area=100, max_area=50000)
+        self.assertEqual(result["diagnostics"]["bounded_quarters"], 2)
+        self.assertEqual(result["diagnostics"]["buildings_assigned"], 1)
+        self.assertEqual(result["quarters"][0]["zone"], "outskirts")
+        self.assertEqual(result["quarters"][0]["centroid"], [250.0, 50.0])
+        self.assertEqual(result["quarters"][1]["zone"], "center")
+        self.assertEqual(result["quarters"][1]["building_count"], 1)
+        self.assertEqual(result["generation_direction"], "outskirts_to_center")
 
     def test_multipolygon_outer_segments_and_inner_hole(self):
         xml = """<?xml version="1.0"?>
