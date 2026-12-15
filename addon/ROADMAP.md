@@ -15,9 +15,12 @@ CityGrid is being developed as a low-code Forge mod that contributes data-driven
    - Building parts and multi-part buildings.
    - Separate styles for outskirts, ordinary quarters and the centre.
 3. **Mikhaylovsk map conversion**
-   - Convert OSM roads, building footprints and green areas into a projected local coordinate grid.
-   - Keep the chosen scale at approximately 0.5 Minecraft blocks per metre.
-   - Preserve Harmony as a named district in the source dataset.
+   - [x] Add a deterministic Python OSM XML converter for road ways, closed building footprints, green areas and water.
+   - [x] Project features into local Minecraft X/Z coordinates at 0.5 blocks per metre and group them into 256-block tiles.
+   - [x] Recognise Harmony by name tags and keep it as a separate district label.
+   - [x] Add unit tests for projection, classification, tiling and Harmony tagging.
+   - [ ] Add multipolygon relation assembly and source-coverage diagnostics.
+   - [ ] Run the converter against the full Mikhaylovsk OSM extract and audit Harmony boundaries.
 4. **Terrain adaptation**
    - Use SRTM as a reference elevation surface.
    - Sample the actual generated Overworld surface at placement time.
@@ -28,8 +31,8 @@ CityGrid is being developed as a low-code Forge mod that contributes data-driven
 
 ## Important scope boundary
 
-The current 0.1.0 artifact is a compatibility and resource-format prototype. It is not yet a full real-map importer, a terrain adapter, or a complete Mikhaylovsk generator. The OSM/SRTM pipeline and deterministic placement integration remain separate implementation tasks.
+The current 0.1.0 artifact remains a compatibility/resource prototype. The repository now includes a development-time OSM-to-JSON converter, but it has not yet been run against the full Mikhaylovsk extract and its output is not yet consumed by the in-game addon. It is not a terrain adapter or a complete Mikhaylovsk generator.
 
 ## Validation
 
-GitHub Actions validates JSON syntax, palette/part dimensions, palette character use, and cross-references between the prototype building, part, city style and world style before packaging the JAR.
+GitHub Actions runs OSM converter unit tests, validates JSON syntax, palette/part dimensions, palette character use, and cross-references between the prototype building, part, city style and world style before packaging the JAR.
