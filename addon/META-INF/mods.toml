@@ -1,0 +1,32 @@
+modLoader="lowcodefml"
+loaderVersion="[47,)"
+license="MIT"
+
+[[mods]]
+modId="citygrid"
+version="0.1.0"
+displayName="CityGrid: Mikhaylovsk Expansion"
+description='''
+A data-driven expansion for The Lost Cities, adding Mikhaylovsk-inspired urban assets.
+'''
+
+[[dependencies.citygrid]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.citygrid]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.21)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.citygrid]]
+modId="lostcities"
+mandatory=true
+versionRange="[1.20-7.5.0,)"
+ordering="AFTER"
+side="BOTH"
