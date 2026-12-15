@@ -176,6 +176,38 @@ class OSMConverterTests(unittest.TestCase):
         self.assertTrue(all(c["coordinates"][0][0] == c["coordinates"][0][-1]
                             for c in corridors))
 
+    def test_open_space_candidates_exclude_buildings_and_road_corridors(self):
+        def road(fid, coords):
+            return {"id": fid, "kind": "road", "geometry": "LineString",
+                    "coordinates": coords, "tags": {"highway": "residential"}}
+        house = {"id": "house/centre", "kind": "building", "geometry": "Polygon",
+                 "coordinates": [[20, 20], [40, 20], [40, 40],
+                                 [20, 40], [20, 20]],
+                 "district": "mikhaylovsk", "tags": {"building": "house"}}
+        roads = [
+            road("r1", [[0, 0], [100, 0]]),
+            road("r2", [[100, 0], [100, 100]]),
+            road("r3", [[100, 100], [0, 100]]),
+            road("r4", [[0, 100], [0, 0]])
+        ]
+        result = plan({"format": "citygrid-osm-v2",
+                       "tiles": {"0,0": roads + [house]}},
+                      min_area=100, max_area=50000)
+        candidates = result["quarters"][0]["open_space_candidates"]
+        self.assertTrue(candidates)
+        self.assertTrue(any("yard" in c["recommended_uses"] for c in candidates))
+        for candidate in candidates:
+            grid = candidate["grid"]
+            cell = grid["cell_size_blocks"]
+            for gz, x_start, x_end in grid["cell_runs_z_xstart_xend"]:
+                for gx in range(x_start, x_end + 1):
+                    point = ((gx + 0.5) * cell, (gz + 0.5) * cell)
+                    self.assertFalse(point_in_ring(point, house["coordinates"]))
+                    for corridor in result["quarters"][0]["road_corridors"]:
+                        self.assertFalse(point_in_ring(
+                            point, corridor["coordinates"][0]
+                        ))
+
     def test_quarter_spatial_index_covers_faces_across_cells(self):
         faces = [{"ring": [[-10, -10], [300, -10], [300, 300],
                            [-10, 300], [-10, -10]]}]
