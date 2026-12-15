@@ -348,7 +348,8 @@ class OSMConverterTests(unittest.TestCase):
         self.assertEqual(diagnostics["unique_building_chunks"], 1)
         self.assertEqual(diagnostics["building_chunk_collisions"], 1)
         self.assertEqual(diagnostics["street_chunks"], 5)
-        self.assertGreaterEqual(asset["radius"], 128)
+        self.assertEqual(asset["radius"], 128)
+        self.assertGreaterEqual(diagnostics["source_extent_blocks_from_origin"], 40)
 
 
     def test_lostcities_export_accepts_archived_citygrid_v1_map(self):
@@ -370,6 +371,7 @@ class OSMConverterTests(unittest.TestCase):
         self.assertEqual(diagnostics["source_buildings"], 1)
         self.assertEqual(diagnostics["source_road_features"], 1)
         self.assertEqual(diagnostics["street_chunks"], 5)
+        self.assertEqual(asset["radius"], 128)
 
     def test_lostcities_export_rejects_wrong_input_schema(self):
         with self.assertRaises(ValueError):
