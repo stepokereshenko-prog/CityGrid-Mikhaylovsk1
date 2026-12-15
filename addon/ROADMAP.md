@@ -11,7 +11,7 @@ must not replace the terrain generator or create a separate flat world.
 1. **Addon compatibility**
    - [x] Forge 1.20.1 / 47.x low-code addon prototype.
    - [x] Declare The Lost Cities dependency and validate starter resources.
-   - [ ] Verify runtime compatibility in the user's actual modpack.
+   - [ ] Verify runtime compatibility in the user's actual modpack and confirm the profile appears in Lost Cities customization.
 
 2. **City asset library**
    - [x] Starter Mikhaylovsk palette, test building and styles.
