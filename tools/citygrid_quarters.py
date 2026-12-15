@@ -244,8 +244,29 @@ def building_inside(building, point):
     return False
 
 
+def ring_bounds(ring):
+    return (min(p[0] for p in ring), min(p[1] for p in ring),
+            max(p[0] for p in ring), max(p[1] for p in ring))
+
+
+def _bounds_cells(bounds, cell_size):
+    min_x, min_z, max_x, max_z = bounds
+    for gx in range(math.floor(min_x / cell_size), math.floor(max_x / cell_size) + 1):
+        for gz in range(math.floor(min_z / cell_size), math.floor(max_z / cell_size) + 1):
+            yield gx, gz
+
+
+def index_quarters(faces, cell_size=256.0):
+    """Index quarter bounding boxes so each building tests only nearby faces."""
+    buckets = defaultdict(list)
+    for index, face in enumerate(faces):
+        for cell in _bounds_cells(ring_bounds(face["ring"]), cell_size):
+            buckets[cell].append(index)
+    return buckets
+
+
 def plan(data, min_area=400.0, max_area=2_000_000.0, core_fraction=0.18,
-         middle_fraction=0.55):
+         middle_fraction=0.55, spatial_cell_size=256.0):
     if data.get("format") != "citygrid-osm-v2":
         raise ValueError("Expected citygrid-osm-v2 input")
     features = [f for tile in data.get("tiles", {}).values() for f in tile]
@@ -261,18 +282,28 @@ def plan(data, min_area=400.0, max_area=2_000_000.0, core_fraction=0.18,
 
     quarters = []
     assigned_buildings = set()
+    quarter_index = index_quarters(faces, spatial_cell_size)
+    quarter_members = [[] for _ in faces]
+    quarter_harmony = [0 for _ in faces]
+    for building in buildings:
+        center = feature_centroid(building)
+        if center is None:
+            continue
+        cell = (math.floor(center[0] / spatial_cell_size),
+                math.floor(center[1] / spatial_cell_size))
+        for face_index in quarter_index.get(cell, []):
+            ring = faces[face_index]["ring"]
+            if building_inside({"geometry": "Polygon", "coordinates": ring}, center):
+                quarter_members[face_index].append(building["id"])
+                assigned_buildings.add(building["id"])
+                if building.get("district") == "harmony":
+                    quarter_harmony[face_index] += 1
+
     for index, face in enumerate(faces, start=1):
         ring = face["ring"]
         centroid = face["centroid"]
-        members = []
-        harmony_count = 0
-        for building in buildings:
-            center = feature_centroid(building)
-            if center and building_inside({"geometry": "Polygon", "coordinates": ring}, center):
-                members.append(building["id"])
-                assigned_buildings.add(building["id"])
-                if building.get("district") == "harmony":
-                    harmony_count += 1
+        members = quarter_members[index - 1]
+        harmony_count = quarter_harmony[index - 1]
         radius = max(abs(centroid[0]), abs(centroid[1]))
         if radius <= core_limit:
             zone = "center"
@@ -311,6 +342,7 @@ def plan(data, min_area=400.0, max_area=2_000_000.0, core_fraction=0.18,
         "generation_order": [q["id"] for q in quarters],
         "parameters": {"minimum_quarter_area_blocks2": min_area,
                        "maximum_quarter_area_blocks2": max_area,
+                       "spatial_index_cell_size_blocks": spatial_cell_size,
                        "center_square_half_extent_blocks": round(core_limit, 2),
                        "inner_zone_limit_blocks": round(middle_limit, 2)},
         "diagnostics": {
@@ -332,14 +364,17 @@ def main():
     parser.add_argument("--max-area", type=float, default=2_000_000.0)
     parser.add_argument("--core-fraction", type=float, default=0.18)
     parser.add_argument("--middle-fraction", type=float, default=0.55)
+    parser.add_argument("--spatial-cell-size", type=float, default=256.0)
     args = parser.parse_args()
     if args.min_area <= 0 or args.max_area <= args.min_area:
         parser.error("area limits must be positive and max-area must exceed min-area")
     if not (0 < args.core_fraction < args.middle_fraction < 1):
         parser.error("fractions must satisfy 0 < core-fraction < middle-fraction < 1")
+    if args.spatial_cell_size <= 0:
+        parser.error("spatial-cell-size must be positive")
     data = json.loads(args.input.read_text(encoding="utf-8"))
     result = plan(data, args.min_area, args.max_area,
-                  args.core_fraction, args.middle_fraction)
+                  args.core_fraction, args.middle_fraction, args.spatial_cell_size)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, ensure_ascii=False, separators=(",", ":")) + "\n",
                            encoding="utf-8")
