@@ -81,10 +81,12 @@ def validate_data(data: dict) -> list[str]:
                     errors.append(f"{feature_id}: invalid LineString coordinates")
                     continue
             elif geometry == "Polygon":
-                if not isinstance(coords, list) or not coords:
-                    errors.append(f"{feature_id}: Polygon needs at least one ring")
+                if not isinstance(coords, list) or len(coords) < 4:
+                    errors.append(f"{feature_id}: Polygon ring needs at least four points")
                     continue
-                rings = [("ring", ring) for ring in coords]
+                # CityGrid v2 stores a single Polygon as a point ring. Only
+                # MultiPolygon adds the extra polygon -> ring nesting level.
+                rings = [("ring", coords)]
             elif geometry == "MultiPolygon":
                 if not isinstance(coords, list) or not coords:
                     errors.append(f"{feature_id}: MultiPolygon needs at least one polygon")
@@ -111,7 +113,7 @@ def validate_data(data: dict) -> list[str]:
             if geometry == "LineString":
                 feature_points = [tuple(map(float, p)) for p in coords if isinstance(p, list) and len(p) == 2]
             elif geometry == "Polygon":
-                feature_points = [tuple(map(float, p)) for ring in coords for p in ring if isinstance(p, list) and len(p) == 2]
+                feature_points = [tuple(map(float, p)) for p in coords if isinstance(p, list) and len(p) == 2]
             elif geometry == "MultiPolygon":
                 feature_points = [tuple(map(float, p)) for polygon in coords for ring in polygon for p in ring if isinstance(p, list) and len(p) == 2]
             if feature_points:
