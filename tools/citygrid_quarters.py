@@ -445,6 +445,86 @@ def road_corridors_for_quarter(face, road_index, tolerance=0.5):
     return corridors
 
 
+def _garage_pad_options(component, cell_size, road_corridors, limit=8):
+    """Fit deterministic rectangular garage pads wholly inside a free-cell component."""
+    occupied = set(component)
+    if not occupied:
+        return []
+    min_x = min(cell[0] for cell in occupied)
+    max_x = max(cell[0] for cell in occupied)
+    min_z = min(cell[1] for cell in occupied)
+    max_z = max(cell[1] for cell in occupied)
+
+    # Candidate dimensions are expressed in 4-block raster cells.
+    # Include compact single-bay and larger two-bay footprints.
+    dimensions = [(2, 2), (2, 3), (2, 4), (3, 3), (3, 4)]
+    options = []
+    for width_cells, depth_cells in dimensions:
+        for x in range(min_x, max_x - width_cells + 2):
+            for z in range(min_z, max_z - depth_cells + 2):
+                cells = {(gx, gz)
+                         for gx in range(x, x + width_cells)
+                         for gz in range(z, z + depth_cells)}
+                if not cells.issubset(occupied):
+                    continue
+                center = ((x + width_cells / 2) * cell_size,
+                          (z + depth_cells / 2) * cell_size)
+                nearest = None
+                for corridor in road_corridors:
+                    ring = corridor["coordinates"][0]
+                    # The longest polygon edge follows the road centre-line direction.
+                    edges = list(_ring_edges(ring))
+                    if not edges:
+                        continue
+                    a, b = max(edges, key=lambda edge: math.dist(*edge))
+                    distance = point_segment_distance(center, a, b)
+                    if nearest is None or distance < nearest["distance_blocks"]:
+                        dx, dz = b[0] - a[0], b[1] - a[1]
+                        nearest = {
+                            "road_id": corridor["road_id"],
+                            "distance_blocks": distance,
+                            "alignment": "east_west" if abs(dx) >= abs(dz)
+                                         else "north_south"
+                        }
+                options.append({
+                    "bounds": [round(x * cell_size, 2),
+                               round(z * cell_size, 2),
+                               round((x + width_cells) * cell_size, 2),
+                               round((z + depth_cells) * cell_size, 2)],
+                    "width_blocks": round(width_cells * cell_size, 2),
+                    "depth_blocks": round(depth_cells * cell_size, 2),
+                    "area_blocks2": round(width_cells * depth_cells *
+                                          cell_size * cell_size, 2),
+                    "nearest_road_id": nearest["road_id"] if nearest else None,
+                    "distance_to_road_blocks": round(nearest["distance_blocks"], 2)
+                        if nearest else None,
+                    "road_alignment": nearest["alignment"] if nearest else "unoriented"
+                })
+    options.sort(key=lambda item: (
+        item["distance_to_road_blocks"] is None,
+        item["distance_to_road_blocks"] if item["distance_to_road_blocks"] is not None
+        else float("inf"),
+        -item["area_blocks2"], item["bounds"][0], item["bounds"][1]
+    ))
+    # Remove heavily overlapping alternatives: retain a compact shortlist.
+    selected = []
+    for option in options:
+        x1, z1, x2, z2 = option["bounds"]
+        overlaps = False
+        for prior in selected:
+            a1, b1, a2, b2 = prior["bounds"]
+            if x1 < a2 and a1 < x2 and z1 < b2 and b1 < z2:
+                overlaps = True
+                break
+        if not overlaps:
+            selected.append(option)
+        if len(selected) >= limit:
+            break
+    for index, option in enumerate(selected, start=1):
+        option["id"] = f"garage-pad/{index:02d}"
+    return selected
+
+
 def find_open_space_candidates(quarter, cell_size=4.0, minimum_area=64.0):
     """Raster-sample quarter interiors and group unoccupied cells into usable patches."""
     ring = quarter["coordinates"][0]
@@ -515,7 +595,10 @@ def find_open_space_candidates(quarter, cell_size=4.0, minimum_area=64.0):
         recommended_uses = []
         if area >= 64.0:
             recommended_uses.append("yard")
-        if 4.0 <= width <= 12.0 and 4.0 <= depth <= 16.0 and area >= 24.0:
+        garage_options = _garage_pad_options(
+            component, cell_size, quarter["road_corridors"]
+        )
+        if garage_options:
             recommended_uses.append("garage_pad")
         rows = defaultdict(list)
         for gx, gz in component:
@@ -539,6 +622,7 @@ def find_open_space_candidates(quarter, cell_size=4.0, minimum_area=64.0):
             "width_blocks": round(width, 2),
             "depth_blocks": round(depth, 2),
             "recommended_uses": recommended_uses,
+            "garage_pad_options": garage_options,
             "grid": {"cell_size_blocks": cell_size,
                      "cell_runs_z_xstart_xend": cell_runs}
         })
