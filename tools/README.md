@@ -53,4 +53,16 @@ relations seen, relations converted, unclosed rings and absorbed member ways.
 - The full seven-part Mikhaylovsk extract has not yet been rerun through this
   corrected version in the current CI environment.
 
+## Validate a generated intermediate file
+
+After conversion, run the structural validator:
+
+```bash
+python tools/citygrid_validate.py build/mikhaylovsk-osm.json
+```
+
+It checks geometry shape and finite coordinates, closed polygon rings, duplicate
+feature IDs, centroid-to-tile assignment, and consistency of feature/tile counts.
+The validator is also covered by the GitHub Actions unit-test suite.
+
 Unit tests run in the GitHub Actions build workflow.
