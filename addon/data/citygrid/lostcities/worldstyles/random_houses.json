@@ -11,7 +11,7 @@
     "list": [
       {
         "name": "citygrid:mikhaylovsk_house_scattered",
-        "weight": 55,
+        "weight": 45,
         "maxheightdiff": 4,
         "biomes": {
           "excluding": [
@@ -23,7 +23,7 @@
       },
       {
         "name": "citygrid:mikhaylovsk_brick_house_scattered",
-        "weight": 30,
+        "weight": 25,
         "maxheightdiff": 4,
         "biomes": {
           "excluding": [
@@ -36,6 +36,30 @@
       {
         "name": "citygrid:mikhaylovsk_timber_house_scattered",
         "weight": 15,
+        "maxheightdiff": 4,
+        "biomes": {
+          "excluding": [
+            "#minecraft:is_ocean",
+            "#minecraft:is_river",
+            "#minecraft:is_beach"
+          ]
+        }
+      },
+      {
+        "name": "citygrid:mikhaylovsk_garage_scattered",
+        "weight": 10,
+        "maxheightdiff": 4,
+        "biomes": {
+          "excluding": [
+            "#minecraft:is_ocean",
+            "#minecraft:is_river",
+            "#minecraft:is_beach"
+          ]
+        }
+      },
+      {
+        "name": "citygrid:mikhaylovsk_small_shop_scattered",
+        "weight": 5,
         "maxheightdiff": 4,
         "biomes": {
           "excluding": [
