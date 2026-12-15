@@ -1,0 +1,17 @@
+{
+  "filler": "#",
+  "rubble": "#",
+  "refpalette": "citygrid:mikhaylovsk",
+  "minfloors": 1,
+  "maxfloors": 1,
+  "parts": [
+    {
+      "part": "citygrid:mikhaylovsk_timber_house_body",
+      "top": false
+    },
+    {
+      "part": "citygrid:mikhaylovsk_timber_house_roof",
+      "top": true
+    }
+  ]
+}
