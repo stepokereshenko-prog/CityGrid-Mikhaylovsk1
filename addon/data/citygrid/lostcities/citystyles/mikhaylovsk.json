@@ -1,0 +1,11 @@
+{
+  "inherit": "citystyle_standard",
+  "selectors": {
+    "buildings": [
+      {
+        "factor": 1,
+        "value": "citygrid:mikhaylovsk_house"
+      }
+    ]
+  }
+}
