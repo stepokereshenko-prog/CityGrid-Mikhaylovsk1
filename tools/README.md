@@ -48,7 +48,7 @@ The quarter planner:
 - emits per-building placement records with original Polygon/MultiPolygon rings (including holes), bounds, centroid, footprint area, district, building type, and known level count;
 - estimates road half-widths by OSM highway class, exports square-capped corridor strips along quarter boundaries, checks each footprint's clearance from nearby road centre-lines, and reports conflicts without moving source geometry;
 - detects overlapping building footprints within each quarter, respecting inner holes in multipolygons;
-- samples the remaining quarter interior and exports connected open-space patches as compressed grid runs, with suggested yard and garage-pad uses;
+- samples the remaining quarter interior and exports connected open-space patches as compressed grid runs for yard planning; fits a deterministic shortlist of rectangular garage-pad candidates wholly inside those patches, recording dimensions, nearest road and cardinal road alignment;
 - labels centre, inner and outskirts zones using the configured projection
   origin as the city-centre reference, with a square central zone;
 - sorts generation order from the outermost quarters toward the centre.
