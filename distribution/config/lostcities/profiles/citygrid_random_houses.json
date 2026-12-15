@@ -1,0 +1,8 @@
+{
+  "public": true,
+  "lostcity": {
+    "description": "CityGrid Random Houses — scattered Mikhaylovsk buildings in the ordinary Overworld",
+    "extraDescription": "Uses the same CityGrid Mikhaylovsk house assets, placed independently and randomly. Keep the Terralith and Tectonic terrain generator selected in the modpack.",
+    "worldStyle": "citygrid:random_houses"
+  }
+}
