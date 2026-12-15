@@ -47,6 +47,13 @@ def _ring_centroid(ring):
     return cx / (3.0 * area2), cz / (3.0 * area2)
 
 
+def _feature_area(feature):
+    return sum(abs(sum(ring[i][0] * ring[i + 1][1] -
+                       ring[i + 1][0] * ring[i][1]
+                       for i in range(len(ring) - 1))) / 2.0
+               for ring in _rings(feature))
+
+
 def _feature_centroid(feature):
     rings = _rings(feature)
     if rings:
@@ -167,7 +174,7 @@ def export_predefined_city(data, center_chunk_x=0, center_chunk_z=0,
             cz = center_chunk_z + math.floor(center[1] / CHUNK_BLOCKS)
             tags = feature.get("tags", {})
             # Keep one deterministic representative per Lost Cities chunk.
-            area = float(feature.get("footprint_area_blocks2", 0) or 0)
+            area = float(feature.get("footprint_area_blocks2") or _feature_area(feature))
             candidate = (area, str(feature.get("id", "")), feature)
             previous = building_by_chunk.get((cx, cz))
             if previous is None or candidate[:2] > previous[:2]:
