@@ -2,37 +2,58 @@
 
 ## Architecture
 
-CityGrid is being developed as a low-code Forge mod that contributes data-driven assets to The Lost Cities. It does not replace the Overworld chunk generator and does not create a separate flat world.
+CityGrid is being developed as a low-code Forge 1.20.1 addon for The Lost Cities.
+The target remains the ordinary Overworld with Terralith and Tectonic; CityGrid
+must not replace the terrain generator or create a separate flat world.
 
 ## Work streams
 
 1. **Addon compatibility**
-   - Forge 1.20.1 / 47.x / Java 17.
-   - The Lost Cities dependency.
-   - Valid resource registries and asset references.
+   - [x] Forge 1.20.1 / 47.x low-code addon prototype.
+   - [x] Declare The Lost Cities dependency and validate starter resources.
+   - [ ] Verify runtime compatibility in the user's actual modpack.
+
 2. **City asset library**
-   - Palette families for residential, industrial, public and road assets.
-   - Building parts and multi-part buildings.
-   - Separate styles for outskirts, ordinary quarters and the centre.
+   - [x] Starter Mikhaylovsk palette, test building and styles.
+   - [ ] Expand residential, industrial, public, yard and garage assets.
+   - [ ] Create distinct outskirts, ordinary-quarter and square-centre styles.
+
 3. **Mikhaylovsk map conversion**
-   - [x] Add a deterministic Python OSM XML converter for road ways, closed building footprints, green areas and water.
-   - [x] Project features into local Minecraft X/Z coordinates at 0.5 blocks per metre and group them into 256-block tiles.
-   - [x] Recognise Harmony by name tags and keep it as a separate district label.
-   - [x] Add unit tests for projection, classification, tiling and Harmony tagging.
-   - [x] Add multipolygon relation assembly with outer boundaries and inner holes; absorb member ways to avoid duplicate features.\n   - [x] Report relation conversion, unclosed-ring and absorbed-member diagnostics.
-   - [ ] Run the converter against the full Mikhaylovsk OSM extract and audit Harmony boundaries.
-4. **Terrain adaptation**
-   - Use SRTM as a reference elevation surface.
-   - Sample the actual generated Overworld surface at placement time.
-   - Never force the world to a flat plane or replace Terralith/Tectonic terrain.
-5. **Placement integration**
-   - Determine which Lost Cities APIs and generation hooks can accept map-driven street/building placement.
-   - Add a bounded region prototype before attempting full-city placement.
+   - [x] Convert OSM ways for roads, buildings, green areas and water.
+   - [x] Project into local Minecraft X/Z at 0.5 blocks per metre and tile at 256 blocks.
+   - [x] Assemble tagged multipolygons with outer and inner rings.
+   - [x] Validate serialized intermediate JSON and multipolygon geometry.
+   - [ ] Rerun conversion on the complete seven-part Mikhaylovsk extract.
+   - [ ] Audit feature coverage, missing references and Harmony district boundary.
 
-## Important scope boundary
+4. **Quarter planning**
+   - [x] Split road centre-lines at at-grade intersections.
+   - [x] Extract bounded faces from the planar road graph.
+   - [x] Exclude footpaths and tagged grade-separated crossings from block topology.
+   - [x] Assign building footprints to quarters and classify centre/inner/outskirts.
+   - [x] Produce deterministic generation order from outskirts toward the centre.
+   - [ ] Audit roundabouts, disconnected networks, road-width buffers and quarter geometry on the real city extract.
+   - [ ] Replace tag-only Harmony inference with a verified district boundary polygon.
 
-The current 0.1.0 artifact remains a compatibility/resource prototype. The repository now includes a development-time OSM-to-JSON converter, but it has not yet been run against the full Mikhaylovsk extract and its output is not yet consumed by the in-game addon. It is not a terrain adapter or a complete Mikhaylovsk generator.
+5. **Terrain adaptation**
+   - [ ] Use SRTM as a reference elevation surface.
+   - [ ] Sample the actual generated Overworld surface at placement time.
+   - [ ] Preserve Terralith/Tectonic terrain and adapt structures to local ground levels.
 
-## Validation
+6. **In-game placement**
+   - [ ] Confirm Lost Cities generation hooks/APIs for map-driven placement.
+   - [ ] Connect the validated map and quarter files to the addon runtime.
+   - [ ] Prototype one bounded region before full-city placement.
+   - [ ] Add yards/garages through a tested integration path.
 
-GitHub Actions runs OSM converter unit tests, validates JSON syntax, palette/part dimensions, palette character use, and cross-references between the prototype building, part, city style and world style before packaging the JAR.
+## Current scope boundary
+
+The current 0.1.0 JAR is still a compatibility/resource prototype. The OSM
+converter, JSON validator and quarter planner are development-time Python tools;
+their output is not yet consumed by the in-game addon. No full Mikhaylovsk city
+generation has been implemented or verified in Minecraft.
+
+## CI
+
+GitHub Actions runs converter/geometry tests, validates Lost Cities starter
+assets and packages the low-code addon JAR.
