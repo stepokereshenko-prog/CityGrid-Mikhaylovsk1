@@ -209,6 +209,24 @@ class OSMConverterTests(unittest.TestCase):
         candidates = result["quarters"][0]["open_space_candidates"]
         self.assertTrue(candidates)
         self.assertTrue(any("yard" in c["recommended_uses"] for c in candidates))
+        garage_candidates = [c for c in candidates
+                             if c["garage_pad_options"]]
+        self.assertTrue(garage_candidates)
+        for candidate in garage_candidates:
+            runs = candidate["grid"]["cell_runs_z_xstart_xend"]
+            occupied = set()
+            for gz, x_start, x_end in runs:
+                occupied.update((gx, gz) for gx in range(x_start, x_end + 1))
+            for pad in candidate["garage_pad_options"]:
+                x1, z1, x2, z2 = pad["bounds"]
+                cell = candidate["grid"]["cell_size_blocks"]
+                self.assertEqual((x2 - x1) % cell, 0)
+                self.assertEqual((z2 - z1) % cell, 0)
+                for gx in range(round(x1 / cell), round(x2 / cell)):
+                    for gz in range(round(z1 / cell), round(z2 / cell)):
+                        self.assertIn((gx, gz), occupied)
+                self.assertIn(pad["road_alignment"],
+                              {"east_west", "north_south", "unoriented"})
         for candidate in candidates:
             grid = candidate["grid"]
             cell = grid["cell_size_blocks"]
