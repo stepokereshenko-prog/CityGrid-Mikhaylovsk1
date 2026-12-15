@@ -177,6 +177,19 @@ class OSMConverterTests(unittest.TestCase):
                             for c in corridors))
 
     def test_open_space_candidates_exclude_buildings_and_road_corridors(self):
+        def inside_ring(point, ring):
+            x, z = point
+            inside = False
+            j = len(ring) - 1
+            for i, current in enumerate(ring):
+                xi, zi = current
+                xj, zj = ring[j]
+                if (zi > z) != (zj > z):
+                    crossing = (xj - xi) * (z - zi) / ((zj - zi) or 1e-9) + xi
+                    if x < crossing:
+                        inside = not inside
+                j = i
+            return inside
         def road(fid, coords):
             return {"id": fid, "kind": "road", "geometry": "LineString",
                     "coordinates": coords, "tags": {"highway": "residential"}}
@@ -202,7 +215,7 @@ class OSMConverterTests(unittest.TestCase):
             for gz, x_start, x_end in grid["cell_runs_z_xstart_xend"]:
                 for gx in range(x_start, x_end + 1):
                     point = ((gx + 0.5) * cell, (gz + 0.5) * cell)
-                    self.assertFalse(point_in_ring(point, house["coordinates"]))
+                    self.assertFalse(inside_ring(point, house["coordinates"]))
                     for corridor in result["quarters"][0]["road_corridors"]:
                         self.assertFalse(point_in_ring(
                             point, corridor["coordinates"][0]
