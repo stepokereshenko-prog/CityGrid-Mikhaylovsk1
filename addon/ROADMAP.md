@@ -48,17 +48,23 @@ must not replace the terrain generator or create a separate flat world.
    - [ ] Preserve Terralith/Tectonic terrain and adapt structures to local ground levels.
 
 6. **In-game placement**
-   - [ ] Confirm Lost Cities generation hooks/APIs for map-driven placement.
-   - [ ] Connect the validated map and quarter files to the addon runtime.
+   - [x] Confirm Lost Cities predefined-city registry and chunk-level building/street overrides.
+   - [x] Add a development-time OSM-to-predefined-city exporter with chunk-collision diagnostics.
+   - [ ] Export the full Mikhaylovsk source into a predefined-city asset and audit its chunk map.
+   - [ ] Connect the generated asset to the addon package and verify it loads in-game.
    - [ ] Prototype one bounded region before full-city placement.
    - [ ] Add yards/garages through a tested integration path.
 
 ## Current scope boundary
 
 The current 0.1.0 JAR is still a compatibility/resource prototype. The OSM
-converter, JSON validator and quarter planner are development-time Python tools;
-their output is not yet consumed by the in-game addon. No full Mikhaylovsk city
-generation has been implemented or verified in Minecraft.
+converter, JSON validator, quarter planner and new predefined-city exporter are
+development-time Python tools. The exporter produces a chunk-level Lost Cities
+asset, but the full seven-part Mikhaylovsk source has not yet been rerun through
+it, and its output is not yet included in the addon JAR. Exact OSM footprints,
+road geometry and terrain-aware placement are not represented by the current
+16x16-chunk predefined overrides. No full Mikhaylovsk city generation has been
+implemented or verified in Minecraft.
 
 ## CI
 
