@@ -33,6 +33,15 @@
     {
       "char": "W",
       "block": "minecraft:glass"
+    },
+    {
+      "char": "I",
+      "block": "minecraft:iron_bars"
+    },
+    {
+      "char": "Q",
+      "block": "minecraft:stone_bricks",
+      "damaged": "minecraft:cracked_stone_bricks"
     }
   ]
 }
