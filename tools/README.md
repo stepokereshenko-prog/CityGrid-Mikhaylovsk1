@@ -132,3 +132,20 @@ restart the game, and select the CityGrid Mikhaylovsk profile in Lost Cities
 world customization. The CI publishes this profile bundle separately from the
 addon JAR. This selects the custom world style; it does not yet activate the
 OSM-driven city placement runtime.
+
+
+## Merge multiple OSM extracts
+
+When the city is split across several OSM XML files, merge them before conversion:
+
+```bash
+python tools/merge_osm_extracts.py build/mikhaylovsk-merged.osm part-1.osm part-2.osm part-3.osm
+python tools/osm_to_citygrid.py build/mikhaylovsk-merged.osm build/mikhaylovsk-osm.json
+```
+
+The merger keeps nodes, ways and relations, emits them in reference-safe order,
+unions the input bounds, removes byte-identical duplicate elements, and stops
+if the same OSM element ID has conflicting content. Its report includes missing
+way-to-node references and incomplete multipolygon relations. Missing members
+of non-multipolygon route relations are not treated as geometry errors because
+those relations are not used by the CityGrid map converter.
