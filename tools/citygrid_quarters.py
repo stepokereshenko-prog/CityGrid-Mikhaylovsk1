@@ -10,7 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import math
-from collections import defaultdict
+from collections import defaultdict, deque
 from pathlib import Path
 
 EXCLUDED_ROADS = {"footway", "cycleway", "path", "steps", "bridleway", "track"}
