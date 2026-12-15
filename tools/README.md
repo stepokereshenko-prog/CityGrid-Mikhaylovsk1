@@ -90,9 +90,11 @@ python tools/osm_to_lostcities_predefined.py \
   addon/data/citygrid/lostcities/predefinedcities/mikhaylovsk.json
 ```
 
-The exporter targets the actual Lost Cities `predefinedcities` data-pack registry.
-It places the city centre at chunk (0, 0) by default, matching the OSM converter's
-local projection origin; `--center-chunk-x` and `--center-chunk-z` can shift
+The exporter accepts both the current `citygrid-osm-v2` intermediate and the
+preserved `citygrid.city.v1` map bundled with earlier CityGrid source archives.
+It targets the actual Lost Cities `predefinedcities` data-pack registry and
+places the city centre at chunk (0, 0) by default, matching the OSM projection
+origin; `--center-chunk-x` and `--center-chunk-z` can shift
 that anchor. The radius is derived from the farthest source geometry plus a
 128-block margin, or can be supplied with `--radius`.
 
