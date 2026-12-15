@@ -15,6 +15,7 @@ must not replace the terrain generator or create a separate flat world.
 
 2. **City asset library**
    - [x] Starter Mikhaylovsk palette, test building and styles.
+   - [x] Add a separate scattered-houses world style using the same house asset, with no city-style selectors.
    - [ ] Expand residential, industrial, public, yard and garage assets.
    - [ ] Create distinct outskirts, ordinary-quarter and square-centre styles.
 
@@ -49,6 +50,7 @@ must not replace the terrain generator or create a separate flat world.
 
 6. **In-game placement**
    - [x] Confirm Lost Cities predefined-city registry and chunk-level building/street overrides.
+   - [x] Add an independent Lost Cities scattered-building profile for standalone random house placement.
    - [x] Add a development-time OSM-to-predefined-city exporter with chunk-collision diagnostics.
    - [ ] Export the full Mikhaylovsk source into a predefined-city asset and audit its chunk map.
    - [ ] Connect the generated asset to the addon package and verify it loads in-game.
@@ -63,8 +65,11 @@ development-time Python tools. The exporter produces a chunk-level Lost Cities
 asset, but the full seven-part Mikhaylovsk source has not yet been rerun through
 it, and its output is not yet included in the addon JAR. Exact OSM footprints,
 road geometry and terrain-aware placement are not represented by the current
-16x16-chunk predefined overrides. No full Mikhaylovsk city generation has been
-implemented or verified in Minecraft.
+16x16-chunk predefined overrides. The random-houses profile uses Lost Cities\x27
+scattered-building mechanism and currently references the same single prototype
+house asset; additional residential/public/industrial assets can be added to
+its weighted selection list as the library grows. Neither mode has yet been
+verified in Minecraft.
 
 ## CI
 
