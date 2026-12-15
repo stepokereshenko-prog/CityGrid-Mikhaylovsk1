@@ -154,6 +154,28 @@ class OSMConverterTests(unittest.TestCase):
         self.assertIn("overlap", by_id["near-road"]["overlapping_building_ids"])
         self.assertEqual(result["diagnostics"]["building_footprint_overlap_conflicts"], 2)
 
+    def test_quarter_exports_buffered_road_corridors(self):
+        def road(fid, coords):
+            return {"id": fid, "kind": "road", "geometry": "LineString",
+                    "coordinates": coords, "tags": {"highway": "residential"}}
+        roads = [
+            road("r1", [[0, 0], [100, 0]]),
+            road("r2", [[100, 0], [100, 100]]),
+            road("r3", [[100, 100], [0, 100]]),
+            road("r4", [[0, 100], [0, 0]])
+        ]
+        result = plan({"format": "citygrid-osm-v2",
+                       "tiles": {"0,0": roads}},
+                      min_area=100, max_area=50000)
+        quarter = result["quarters"][0]
+        corridors = quarter["road_corridors"]
+        self.assertEqual(len(corridors), 4)
+        self.assertEqual(result["diagnostics"]["road_corridor_segments"], 4)
+        self.assertTrue(all(c["geometry"] == "Polygon" for c in corridors))
+        self.assertTrue(all(c["estimated_width_blocks"] == 6.0 for c in corridors))
+        self.assertTrue(all(c["coordinates"][0][0] == c["coordinates"][0][-1]
+                            for c in corridors))
+
     def test_quarter_spatial_index_covers_faces_across_cells(self):
         faces = [{"ring": [[-10, -10], [300, -10], [300, 300],
                            [-10, 300], [-10, -10]]}]
