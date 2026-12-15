@@ -125,6 +125,35 @@ class OSMConverterTests(unittest.TestCase):
         self.assertEqual(placement["coordinates"], house["coordinates"])
         self.assertEqual(placement["bounds"], [20, 20, 40, 35])
 
+    def test_road_clearance_and_building_overlap_assessments(self):
+        def road(fid, coords):
+            return {"id": fid, "kind": "road", "geometry": "LineString",
+                    "coordinates": coords, "tags": {"highway": "residential"}}
+        def house(fid, x1, z1, x2, z2):
+            return {"id": fid, "kind": "building", "geometry": "Polygon",
+                    "coordinates": [[x1, z1], [x2, z1], [x2, z2],
+                                    [x1, z2], [x1, z1]],
+                    "district": "mikhaylovsk",
+                    "tags": {"building": "house"}}
+        roads = [
+            road("r1", [[0, 0], [100, 0]]),
+            road("r2", [[100, 0], [100, 100]]),
+            road("r3", [[100, 100], [0, 100]]),
+            road("r4", [[0, 100], [0, 0]])
+        ]
+        data = {"format": "citygrid-osm-v2", "tiles": {"0,0": roads + [
+            house("near-road", 2, 20, 12, 30),
+            house("overlap", 8, 24, 18, 34)
+        ]}}
+        result = plan(data, min_area=100, max_area=50000)
+        placements = result["quarters"][0]["building_placements"]
+        by_id = {item["id"]: item for item in placements}
+        self.assertEqual(by_id["near-road"]["road_clearance"]["status"],
+                         "road_clearance_conflict")
+        self.assertEqual(by_id["near-road"]["footprint_status"], "overlap_conflict")
+        self.assertIn("overlap", by_id["near-road"]["overlapping_building_ids"])
+        self.assertEqual(result["diagnostics"]["building_footprint_overlap_conflicts"], 2)
+
     def test_quarter_spatial_index_covers_faces_across_cells(self):
         faces = [{"ring": [[-10, -10], [300, -10], [300, 300],
                            [-10, 300], [-10, -10]]}]
