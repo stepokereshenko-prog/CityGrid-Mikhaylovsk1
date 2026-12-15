@@ -1,0 +1,119 @@
+--- a/src/main/java/ru/citygrid/CityGridMod.java
++++ b/src/main/java/ru/citygrid/CityGridMod.java
+@@ -21,6 +21,13 @@
+ import ru.citygrid.map.ChunkExactCityRenderer;
+ import ru.citygrid.map.CityGridRenderedChunks;
+ import net.minecraft.server.level.ServerLevel;
++import net.minecraft.server.level.ServerPlayer;
++import net.minecraft.server.MinecraftServer;
++import net.minecraft.world.level.ChunkPos;
++import net.minecraftforge.event.TickEvent;
++import com.mojang.logging.LogUtils;
++import org.slf4j.Logger;
++import ru.citygrid.map.LoadedChunkWorkQueue;
+ import ru.citygrid.terrain.CityTerrainModel;
+ import ru.citygrid.terrain.NaturalTerrainFit;
+ 
+@@ -29,6 +36,11 @@
+ @Mod(CityGridMod.MOD_ID)
+ public final class CityGridMod {
+     public static final String MOD_ID = "citygrid";
++    private static final Logger LOGGER = LogUtils.getLogger();
++    private static final int AUTO_SCAN_RADIUS = 2;
++    private static final int MAX_AUTO_QUEUE_SIZE = 2048;
++    private static final int AUTO_PROCESS_INTERVAL_TICKS = 4;
++    private final LoadedChunkWorkQueue autoQueue = new LoadedChunkWorkQueue();
++    private MinecraftServer autoQueueServer;
++    private boolean autoProfileChecked;
++    private boolean autoProfileEnabled;
++    private boolean autoGenerationDisabled;
++    private int autoTickCounter;
+     private static volatile CityTerrainModel terrainModel;
+@@ -67,11 +79,93 @@
+             .then(Commands.literal("help")
+                 .executes(context -> {
+                     context.getSource().sendSuccess(() -> Component.literal(
+-                        "CityGrid 0.7.0-dev: /citygrid generate renders the current loaded chunk from exact OSM data (safe to repeat per chunk); /citygrid terrain checks natural terrain; /citygrid map checks imported OSM features; /citygrid geometry checks clipped OSM shapes; /citygrid roads previews the road-surface plan; /citygrid yards previews courtyard and garage-zone candidates. Terralith and Tectonic remain responsible for natural terrain."), false);
++                        "CityGrid 0.7.3-dev: with Lost Cities profile mikhaylovsk_exact, nearby already-loaded chunks are rendered automatically; /citygrid generate remains available for manual rendering. /citygrid terrain, map, geometry, roads and yards are read-only diagnostics. Terralith and Tectonic remain responsible for natural terrain."), false);
+                     return 1;
+                 })));
+     }
+ 
++    /**
++     * Render completed, already-loaded chunks after the server tick. This deliberately
++     * avoids ChunkEvent.Load/worldgen hooks: the terrain generator and feature pipeline
++     * have finished before CityGrid writes its surface overlay.
++     */
++    @SubscribeEvent
++    public void onServerTick(TickEvent.ServerTickEvent event) {
++        if (event.phase != TickEvent.Phase.END) return;
++        MinecraftServer server = event.getServer();
++        if (autoQueueServer != server) {
++            autoQueue.clear();
++            autoQueueServer = server;
++            autoProfileChecked = false;
++            autoProfileEnabled = false;
++            autoGenerationDisabled = false;
++            autoTickCounter = 0;
++        }
++        if (autoGenerationDisabled) return;
++        if (!autoProfileChecked) {
++            autoProfileChecked = true;
++            try {
++                autoProfileEnabled = LostCitiesProfileBridge.isProfileActive("mikhaylovsk_exact");
++                if (!autoProfileEnabled) {
++                    LOGGER.info("CityGrid automatic OSM rendering is inactive: Lost Cities Overworld profile is not mikhaylovsk_exact.");
++                }
++            } catch (RuntimeException exception) {
++                autoGenerationDisabled = true;
++                LOGGER.error("CityGrid could not read the active Lost Cities profile; automatic rendering is disabled for this server session.", exception);
++                return;
++            }
++        }
++        if (!autoProfileEnabled) return;
++        ServerLevel level = server.overworld();
++        BlockPos spawn = level.getSharedSpawnPos();
++        final ChunkFeatureIndex index;
++        final CityGridRenderedChunks rendered;
++        try {
++            index = getExactFeatureIndex(spawn.getX(), spawn.getZ());
++            rendered = CityGridRenderedChunks.get(level);
++        } catch (IOException | RuntimeException exception) {
++            autoGenerationDisabled = true;
++            LOGGER.error("CityGrid could not initialise the exact OSM index; automatic rendering is disabled for this server session.", exception);
++            return;
++        }
++        // Only enqueue chunks already loaded around active Overworld players. The
++        // renderer never requests neighbouring Minecraft chunks; its neighbour checks
++        // are performed against the immutable OSM index only.
++        for (ServerPlayer player : server.getPlayerList().getPlayers()) {
++            if (player.level() != level) continue;
++            ChunkPos center = player.chunkPosition();
++            for (int dz = -AUTO_SCAN_RADIUS; dz <= AUTO_SCAN_RADIUS; dz++) {
++                for (int dx = -AUTO_SCAN_RADIUS; dx <= AUTO_SCAN_RADIUS; dx++) {
++                    int chunkX = center.x + dx;
++                    int chunkZ = center.z + dz;
++                    if (autoQueue.size() >= MAX_AUTO_QUEUE_SIZE) break;
++                    if (!level.getChunkSource().hasChunk(chunkX, chunkZ)) continue;
++                    if (rendered.isRendered(chunkX, chunkZ)) continue;
++                    if (index.queryChunk(chunkX, chunkZ).isEmpty()) continue;
++                    autoQueue.offer(chunkX, chunkZ);
++                }
++            }
++        }
++        // Spread block placement over ticks to avoid a large one-tick spike.
++        if (++autoTickCounter % AUTO_PROCESS_INTERVAL_TICKS != 0) return;
++        LoadedChunkWorkQueue.Chunk work = autoQueue.poll();
++        if (work == null) return;
++        if (rendered.isRendered(work.x(), work.z())
++                || !level.getChunkSource().hasChunk(work.x(), work.z())) return;
++        try {
++            ChunkExactCityRenderer.render(level, index, work.x(), work.z());
++            rendered.markRendered(work.x(), work.z());
++        } catch (RuntimeException exception) {
++            LOGGER.error("CityGrid failed to render OSM chunk {},{}; it will be retried while nearby players remain.",
++                work.x(), work.z(), exception);
++        }
++    }
++
+     private int inspectTerrain(CommandSourceStack source) {

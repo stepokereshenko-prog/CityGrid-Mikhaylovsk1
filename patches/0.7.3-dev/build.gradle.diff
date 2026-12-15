@@ -1,0 +1,11 @@
+--- a/build.gradle
++++ b/build.gradle
+@@ -14,7 +14,7 @@
+ apply plugin: 'maven-publish'
+ 
+ group = 'ru.citygrid'
+-version = '0.7.2-dev'
++version = '0.7.3-dev'
+ archivesBaseName = 'citygrid-forge-1.20.1'
+ 
+ java.toolchain.languageVersion = JavaLanguageVersion.of(17)

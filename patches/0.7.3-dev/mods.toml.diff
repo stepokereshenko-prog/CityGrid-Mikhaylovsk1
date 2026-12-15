@@ -1,0 +1,12 @@
+--- a/src/main/resources/META-INF/mods.toml
++++ b/src/main/resources/META-INF/mods.toml
+@@ -4,10 +4,10 @@
+ 
+ [[mods]]
+ modId="citygrid"
+-version="0.7.2-dev"
++version="0.7.3-dev"
+ displayName="CityGrid — Mikhayловск"
+ authors="CityGrid Project"
+-description='''CityGrid Mikhaylovsk addon for Lost Cities on Minecraft Forge 1.20.1. Includes two Lost Cities profiles: exact OSM map (runtime placement is under development) and procedural Mikhaylovsk city style. Terralith and Tectonic remain responsible for natural terrain.'''
++description='''CityGrid Mikhaylovsk addon for Lost Cities on Minecraft Forge 1.20.1. Includes two Lost Cities profiles: exact OSM map (automatic rendering of loaded chunks near players) and procedural Mikhaylovsk city style. Terralith and Tectonic remain responsible for natural terrain.'''

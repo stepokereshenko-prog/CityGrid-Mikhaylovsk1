@@ -1,0 +1,10 @@
+--- a/src/main/java/ru/citygrid/map/ChunkExactCityRenderer.java
++++ b/src/main/java/ru/citygrid/map/ChunkExactCityRenderer.java
+@@ -8,7 +8,7 @@
+ 
+ /**
+  * Conservative first-pass renderer for one already-loaded chunk.
+- * It runs only from an operator command on the server thread, never from chunk-load events.
++ * It runs on the server thread after chunks are loaded, never from chunk-load/worldgen events.
+  * Natural terrain remains owned by Terralith/Tectonic; CityGrid replaces only mapped surface cells.
+  */

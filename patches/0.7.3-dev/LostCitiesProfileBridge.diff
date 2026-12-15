@@ -1,0 +1,30 @@
+--- a/src/main/java/ru/citygrid/lostcities/LostCitiesProfileBridge.java
++++ b/src/main/java/ru/citygrid/lostcities/LostCitiesProfileBridge.java
+@@ -1,6 +1,8 @@
+ package ru.citygrid.lostcities;
+ 
+ import net.minecraftforge.fml.InterModComms;
++import net.minecraft.resources.ResourceKey;
++import net.minecraft.world.level.Level;
+ 
+ import java.lang.reflect.Method;
+ import java.util.function.Consumer;
+@@ -16,6 +18,20 @@
+ 
+     private LostCitiesProfileBridge() { }
+ 
++    /** Returns the profile currently assigned by Lost Cities to the Overworld. */
++    public static boolean isProfileActive(String profileName) {
++        try {
++            Class<?> config = Class.forName("mcjty.lostcities.setup.Config");
++            Method getProfile = config.getMethod("getProfileForDimension", ResourceKey.class);
++            Object activeProfile = getProfile.invoke(null, Level.OVERWORLD);
++            return profileName.equals(activeProfile);
++        } catch (ClassNotFoundException exception) {
++            return false;
++        } catch (ReflectiveOperationException exception) {
++            throw new IllegalStateException("Не удалось определить активный профиль Lost Cities", exception);
++        }
++    }
++
+     public static void registerProfiles() {

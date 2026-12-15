@@ -1,0 +1,9 @@
+--- a/src/main/java/ru/citygrid/map/CityGridRenderedChunks.java
++++ b/src/main/java/ru/citygrid/map/CityGridRenderedChunks.java
+@@ -7,7 +7,7 @@
+ import java.util.HashSet;
+ import java.util.Set;
+ 
+-/** Persistent, dimension-scoped record of chunks rendered by the manual exact-map command. */
++/** Persistent, dimension-scoped record of chunks rendered by automatic or manual exact-map rendering. */
+ public final class CityGridRenderedChunks extends SavedData {
