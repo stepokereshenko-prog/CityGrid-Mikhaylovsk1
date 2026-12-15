@@ -7,7 +7,7 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "tools"))
 from osm_to_citygrid import convert, project, classify, district_for
 from citygrid_validate import validate_data
-from citygrid_quarters import plan, build_planar_graph, extract_faces
+from citygrid_quarters import plan, build_planar_graph, extract_faces, index_quarters
 
 
 class OSMConverterTests(unittest.TestCase):
@@ -99,6 +99,14 @@ class OSMConverterTests(unittest.TestCase):
         self.assertEqual(result["quarters"][1]["zone"], "center")
         self.assertEqual(result["quarters"][1]["building_count"], 1)
         self.assertEqual(result["generation_direction"], "outskirts_to_center")
+
+    def test_quarter_spatial_index_covers_faces_across_cells(self):
+        faces = [{"ring": [[-10, -10], [300, -10], [300, 300],
+                           [-10, 300], [-10, -10]]}]
+        index = index_quarters(faces, cell_size=128)
+        self.assertIn(0, index[(0, 0)])
+        self.assertIn(0, index[(2, 2)])
+        self.assertNotIn((4, 4), index)
 
     def test_grade_separated_roads_do_not_split_quarter_faces(self):
         def road(fid, coords, tags=None):
