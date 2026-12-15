@@ -1,68 +1,78 @@
-# CityGrid OSM conversion tool
+# CityGrid development tools
 
-The converter turns OSM XML ways and multipolygon relations into a deterministic,
-tiled JSON intermediate format for the Mikhaylovsk placement pipeline. It is a
-development-time tool; it is not loaded by Minecraft and is not included in the
-low-code addon JAR.
+These Python tools prepare map geometry for the Mikhaylovsk CityGrid pipeline.
+They use only the Python standard library and are not loaded by Minecraft or
+included in the low-code addon JAR.
 
-## Run
+## Coordinate system
 
-Requires Python 3.10+ and no third-party packages.
+- Origin: longitude 42.0270, latitude 45.1310
+- Scale: 0.5 Minecraft blocks per metre
+- Local X increases east; local Z increases south
+- Intermediate map tile size: 256 Minecraft blocks
+
+## 1. Convert OSM XML
 
 ```bash
 python tools/osm_to_citygrid.py input.osm build/mikhaylovsk-osm.json
 ```
 
-Defaults match the current project coordinate system:
+The converter retains roads, closed building footprints, green areas and water.
+It assembles tagged multipolygon relations with outer rings and inner holes,
+absorbs relation member ways to avoid duplicates, and records diagnostics.
+Features are stored intact in centroid-assigned tiles. Harmony is currently
+recognised from name/address fields only; it is not yet a surveyed district
+boundary.
 
-- origin: longitude 42.0270, latitude 45.1310
-- scale: 0.5 Minecraft blocks per metre
-- local X increases east; local Z increases south
-- tile size: 256 Minecraft blocks
-
-## Supported geometry
-
-- Closed OSM ways tagged as buildings -> polygon footprints.
-- OSM ways tagged with supported `highway` values -> road centre lines.
-- Closed ways tagged as parks/green land/natural areas -> green polygons.
-- Closed water/natural-water ways -> water polygons.
-- Tagged OSM multipolygon relations -> MultiPolygon geometry with outer rings and
-  assigned inner rings (holes). Relation member ways are removed from standalone
-  output to avoid duplicates.
-- Names containing Гармония or Harmony are marked with district ID `harmony`.
-
-Output tiles are assigned by feature centroid. A long road or large polygon stays
-intact in one tile rather than being clipped at tile boundaries. Multipolygon
-coordinates are nested as polygons -> rings -> points. Original OSM IDs and
-selected semantic tags are retained.
-
-The JSON includes post-merge feature counts and multipolygon diagnostics:
-relations seen, relations converted, unclosed rings and absorbed member ways.
-
-## Known limitations
-
-- The local projection is intended for a city-sized area; it is not a geodetic
-  survey projection.
-- Invalid relations, missing node references, and complex overlapping rings need
-  source-data review. A failed relation is not silently described as converted.
-- Harmony is currently recognised from name fields; a dedicated district boundary
-  polygon is still needed for reliable spatial classification.
-- This converter does not create Minecraft chunks, choose Y levels, or alter
-  Terralith/Tectonic terrain. SRTM alignment and live surface sampling remain
-  separate pipeline stages.
-- The full seven-part Mikhaylovsk extract has not yet been rerun through this
-  corrected version in the current CI environment.
-
-## Validate a generated intermediate file
-
-After conversion, run the structural validator:
+## 2. Validate the intermediate map
 
 ```bash
 python tools/citygrid_validate.py build/mikhaylovsk-osm.json
 ```
 
-It checks geometry shape and finite coordinates, closed polygon rings, duplicate
-feature IDs, centroid-to-tile assignment, and consistency of feature/tile counts.
-The validator is also covered by the GitHub Actions unit-test suite.
+The validator checks geometry shape, finite coordinates, closed rings, duplicate
+feature IDs, centroid-to-tile assignment, and feature/tile counts.
 
-Unit tests run in the GitHub Actions build workflow.
+## 3. Derive road-bounded quarters
+
+```bash
+python tools/citygrid_quarters.py build/mikhaylovsk-osm.json build/mikhaylovsk-quarters.json
+```
+
+The quarter planner:
+- splits road centre-line segments at at-grade intersections;
+- ignores footpaths and grade-separated bridge/tunnel/layer crossings;
+- walks the resulting planar graph to extract bounded road faces;
+- filters faces by configurable area limits;
+- assigns building footprints to containing quarter polygons;
+- labels centre, inner and outskirts zones using the configured projection
+  origin as the city-centre reference, with a square central zone;
+- sorts generation order from the outermost quarters toward the centre.
+
+Useful options include `--min-area`, `--max-area`, `--core-fraction`, and
+`--middle-fraction`. Areas are measured in Minecraft block squared.
+
+## Limitations and next work
+
+- The road-face algorithm is a geometric first pass. Missing road links,
+  disconnected streets, complex roundabouts, overlapping/collinear segments and
+  bridges not tagged in OSM can leave gaps or create imperfect quarter outlines.
+- Quarter polygons follow road centre lines. Road-width buffers, sidewalks,
+  setbacks, courtyards and building placement clearances are not generated yet.
+- Building assignment is centroid-based; unusual concave footprints can be
+  misassigned if their centroid falls outside the footprint.
+- Harmony labels are tag-derived, not boundary-polygon-derived.
+- The full seven-part Mikhaylovsk extract still needs a fresh conversion and
+  geometry audit. No full-city quarter count is claimed until that run succeeds.
+- This stage does not generate Minecraft chunks, choose Y levels, or alter the
+  Terralith/Tectonic Overworld. Runtime terrain sampling and Lost Cities placement
+  integration remain separate stages.
+
+## Tests
+
+```bash
+python -m unittest discover -s tests -p 'test_*.py' -v
+```
+
+GitHub Actions runs the unit tests and packages the compatibility/resource
+prototype JAR. That JAR is not yet a complete Mikhaylovsk generator.
