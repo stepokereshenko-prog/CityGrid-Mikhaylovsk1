@@ -1,0 +1,8 @@
+{
+  "public": true,
+  "lostcity": {
+    "description": "CityGrid Mikhaylovsk — custom city assets for the ordinary Overworld",
+    "extraDescription": "Uses the CityGrid Mikhaylovsk world style. Keep the Terralith and Tectonic terrain generator selected in the modpack.",
+    "worldStyle": "citygrid:mikhaylovsk"
+  }
+}
