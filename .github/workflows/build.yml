@@ -2,9 +2,12 @@ name: Build CityGrid Forge mod
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, lostcities-two-modes ]
+    paths:
+      - '**'
+      - '.github/workflows/build.yml'
   pull_request:
-    branches: [ main ]
+    branches: [ main, lostcities-two-modes ]
   workflow_dispatch:
 
 permissions:
@@ -17,73 +20,24 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Import source archive when present
+      - name: Extract CityGrid 0.8.0-dev source archive
         shell: bash
         run: |
-          archive="$(find . -maxdepth 1 -type f -name 'CityGrid-Mikhaylovsk-Forge-1.20.1-prep-v0.5.2-source.zip' -print -quit)"
-          if [ -n "$archive" ]; then
-            unzip -q "$archive" -d /tmp/citygrid-source
-            cp -a /tmp/citygrid-source/CityGrid-Forge-1.20.1/. .
-          fi
-          test -f build.gradle || { echo "build.gradle is missing. Upload the v0.5.2 source ZIP to the repository root."; exit 1; }
-
-      - name: Remove accidental mandatory WOM dependency
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import re
-          p = Path("src/main/resources/META-INF/mods.toml")
-          lines = p.read_text(encoding="utf-8").splitlines(keepends=True)
-          chunks = []
-          current = []
-          for line in lines:
-              if line.startswith("[[dependencies.") and current:
-                  chunks.append("".join(current))
-                  current = []
-              current.append(line)
-          if current:
-              chunks.append("".join(current))
-          kept = []
-          removed = 0
-          for chunk in chunks:
-              if re.search(r'(?m)^modId\s*=\s*"kogtyv_wom"\s*$', chunk):
-                  removed += 1
-              else:
-                  kept.append(chunk)
-          if removed != 1:
-              raise SystemExit(f"Expected exactly one kogtyv_wom dependency block, found {removed}.")
-          result = "".join(kept)
-          if "kogtyv_wom" in result:
-              raise SystemExit("kogtyv_wom still appears in mods.toml.")
-          p.write_text(result, encoding="utf-8")
-          print("Removed exactly one accidental WOM dependency block.")
-
-      - name: Fix Java lambda capture in terrain probe
-        shell: bash
-        run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          p = Path("src/main/java/ru/citygrid/CityGridMod.java")
-          s = p.read_text(encoding="utf-8")
-          old = '        String biome = source.getLevel().getBiome(playerPos).unwrapKey()\n            .map(key -> key.location().toString()).orElse("unknown");\n        source.sendSuccess(() -> Component.literal('
-          new = '        String biome = source.getLevel().getBiome(playerPos).unwrapKey()\n            .map(key -> key.location().toString()).orElse("unknown");\n        final String demLineForMessage = demLine;\n        source.sendSuccess(() -> Component.literal('
-          if old not in s:
-              raise SystemExit("Expected terrain-probe block not found; refusing to alter source.")
-          s = s.replace(old, new, 1)
-          old_use = '                + " | " + demLine\n'
-          if old_use not in s:
-              raise SystemExit("Expected demLine lambda reference not found; refusing to alter source.")
-          s = s.replace(old_use, '                + " | " + demLineForMessage\n', 1)
-          p.write_text(s, encoding="utf-8")
-          PY
-          grep -n "demLineForMessage" src/main/java/ru/citygrid/CityGridMod.java
+          archive="CityGrid-Mikhaylovsk-Forge-1.20.1-0.8.0-dev-source.zip"
+          test -f "$archive" || { echo "::error::Source archive $archive is missing from repository root."; exit 1; }
+          mkdir -p /tmp/citygrid-source
+          unzip -q "$archive" -d /tmp/citygrid-source
+          cp -a /tmp/citygrid-source/. .
+          test -f build.gradle || { echo "::error::build.gradle was not found after extracting the source archive."; exit 1; }
+          echo "Imported CityGrid 0.8.0-dev source."
+          grep -n "version" build.gradle | head -5
 
       - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
@@ -91,13 +45,13 @@ jobs:
           gradle-version: '8.1.1'
 
       - name: Build Forge mod
-        run: gradle --no-daemon build --stacktrace
+        run: gradle --no-daemon clean build --stacktrace
 
       - name: Upload built JARs
         if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: CityGrid-Forge-1.20.1
+          name: CityGrid-Forge-1.20.1-0.8.0-dev
           path: build/libs/*.jar
           if-no-files-found: error
           retention-days: 14
