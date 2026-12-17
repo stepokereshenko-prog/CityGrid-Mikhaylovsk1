@@ -41,6 +41,22 @@ jobs:
           cp "$patch" "$target"
           echo "Applied public-interface reflection fix to Lost Cities profile bridge."
 
+      - name: Ensure resource pack metadata is packaged
+        shell: bash
+        run: |
+          mkdir -p src/main/resources
+          cat > src/main/resources/pack.mcmeta <<'EOF'
+          {
+            "pack": {
+              "pack_format": 15,
+              "description": "CityGrid: Михайловск"
+            }
+          }
+          EOF
+          python -m json.tool src/main/resources/pack.mcmeta >/dev/null
+          test -s src/main/resources/pack.mcmeta
+          echo "Created valid Minecraft 1.20.1 resource-pack metadata."
+
       - name: Diagnose Lost Cities profile registration
         shell: bash
         run: |
@@ -50,6 +66,8 @@ jobs:
           sed -n '1,240p' src/main/java/ru/citygrid/lostcities/LostCitiesProfileBridge.java
           echo "=== Mod metadata ==="
           cat src/main/resources/META-INF/mods.toml || true
+          echo "=== Resource pack metadata ==="
+          cat src/main/resources/pack.mcmeta
           echo "=== Packaged profile JSON candidates ==="
           find src/main/resources -type f | grep -Ei 'profile|lostcities' || true
 
@@ -78,6 +96,14 @@ jobs:
 
       - name: Build Forge mod
         run: gradle --no-daemon clean build --stacktrace
+
+      - name: Verify resource pack metadata in built JAR
+        shell: bash
+        run: |
+          jar_file="$(find build/libs -maxdepth 1 -name '*.jar' ! -name '*-sources.jar' | head -n 1)"
+          test -n "$jar_file" || { echo "::error::No mod JAR found."; exit 1; }
+          jar tf "$jar_file" | grep -qx 'pack.mcmeta' || { echo "::error::pack.mcmeta is missing from the built JAR."; exit 1; }
+          echo "Verified pack.mcmeta inside $jar_file"
 
       - name: Upload built JARs
         if: success()
