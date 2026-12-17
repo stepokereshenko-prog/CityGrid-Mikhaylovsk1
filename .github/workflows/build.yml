@@ -7,7 +7,7 @@ on:
       - '**'
       - '.github/workflows/build.yml'
   pull_request:
-    branches: [ main, lostcities-two-modes ]
+    branches: [ main, lostcities-two-modes, fix/profile-registration ]
   workflow_dispatch:
 
 permissions:
