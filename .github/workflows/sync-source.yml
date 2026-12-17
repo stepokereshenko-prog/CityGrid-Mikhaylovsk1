@@ -37,7 +37,6 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import re
 
           candidates = [
               Path("src/main/java/ru/citygrid/CityGridMod.java"),
@@ -45,19 +44,21 @@ jobs:
           ]
           source = next((p for p in candidates if p.exists()), None)
           if source is None:
-              matches = list(Path("src/main/java").rglob("CityGridMod.java")) if Path("src/main/java").exists() else []
+              root = Path("src/main/java")
+              matches = list(root.rglob("CityGridMod.java")) if root.exists() else []
               if len(matches) != 1:
                   raise SystemExit(f"Expected one CityGridMod.java, found {len(matches)}")
               source = matches[0]
 
           code = source.read_text(encoding="utf-8")
           if "demLineForMessage" not in code:
-              old = '        source.sendSuccess(() -> Component.literal('
-              if old not in code or '                + " | " + demLine\\n' not in code:
+              lambda_line = "        source.sendSuccess(() -> Component.literal("
+              dem_line = '                + " | " + demLine'
+              if lambda_line not in code or dem_line not in code:
                   raise SystemExit("Cannot safely locate terrain-probe lambda and demLine reference.")
-              code = code.replace(old, '        final String demLineForMessage = demLine;\\n' + old, 1)
-              code = code.replace('                + " | " + demLine\\n',
-                                  '                + " | " + demLineForMessage\\n', 1)
+              code = code.replace(lambda_line,
+                                  "        final String demLineForMessage = demLine;\n" + lambda_line, 1)
+              code = code.replace(dem_line, '                + " | " + demLineForMessage', 1)
               source.write_text(code, encoding="utf-8")
           print(f"Lambda capture fixed in {source}")
 
@@ -72,38 +73,16 @@ jobs:
                   current.append(line)
               if current:
                   chunks.append("".join(current))
-              kept = [chunk for chunk in chunks
-                      if not re.search(r'(?m)^modId\\s*=\\s*"kogtyv_wom"\\s*          python tests/test_dem_metadata.py
-          python tests/test_region_index.py
-          python tests/test_runtime_osm_resources.py
-
-      - name: Build Forge mod and execute Java self-tests
-        run: gradle --no-daemon clean build selfTest --stacktrace
-
-      - name: Commit synchronized source after successful checks
-        run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -A -- ':!CityGrid-Mikhaylovsk-Forge-1.20.1-0.8.5-dev-source.zip'
-          if git diff --cached --quiet; then
-            echo 'No extracted source changes to commit.'
-          else
-            git commit -m 'Sync CityGrid 0.8.5-dev source and tests'
-            git push
-          fi
-
-      - name: Upload built JAR
-        uses: actions/upload-artifact@v4
-        with:
-          name: CityGrid-Forge-1.20.1-0.8.5-dev
-          path: build/libs/*.jar
-          if-no-files-found: error
-          retention-days: 14
-, chunk)]
-              if len(kept) != len(chunks):
+              kept = []
+              removed = 0
+              for chunk in chunks:
+                  if 'modId="kogtyv_wom"' in chunk or 'modId = "kogtyv_wom"' in chunk:
+                      removed += 1
+                  else:
+                      kept.append(chunk)
+              if removed:
                   metadata.write_text("".join(kept), encoding="utf-8")
-                  print("Removed accidental mandatory kogtyv_wom dependency block.")
-
+                  print(f"Removed {removed} kogtyv_wom dependency block(s).")
           PY
 
       - name: Commit extracted source before build
@@ -126,18 +105,6 @@ jobs:
 
       - name: Build Forge mod and execute Java self-tests
         run: gradle --no-daemon clean build selfTest --stacktrace
-
-      - name: Commit synchronized source after successful checks
-        run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -A -- ':!CityGrid-Mikhaylovsk-Forge-1.20.1-0.8.5-dev-source.zip'
-          if git diff --cached --quiet; then
-            echo 'No extracted source changes to commit.'
-          else
-            git commit -m 'Sync CityGrid 0.8.5-dev source and tests'
-            git push
-          fi
 
       - name: Upload built JAR
         uses: actions/upload-artifact@v4
