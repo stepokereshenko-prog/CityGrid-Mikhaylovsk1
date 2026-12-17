@@ -1,0 +1,61 @@
+name: Sync uploaded CityGrid source archive
+
+on:
+  push:
+    branches: [ feature/urban-visuals-0.8.5 ]
+    paths:
+      - 'CityGrid-Mikhaylovsk-Forge-1.20.1-0.8.5-dev-source.zip'
+
+permissions:
+  contents: write
+
+jobs:
+  sync-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out working branch
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.1.1'
+
+      - name: Extract current source archive
+        run: unzip -o 'CityGrid-Mikhaylovsk-Forge-1.20.1-0.8.5-dev-source.zip' -d .
+
+      - name: Validate OSM and DEM data
+        run: |
+          python tests/test_dem_metadata.py
+          python tests/test_region_index.py
+          python tests/test_runtime_osm_resources.py
+
+      - name: Build Forge mod and execute Java self-tests
+        run: gradle --no-daemon clean build selfTest --stacktrace
+
+      - name: Commit synchronized source after successful checks
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A -- ':!CityGrid-Mikhaylovsk-Forge-1.20.1-0.8.5-dev-source.zip'
+          if git diff --cached --quiet; then
+            echo 'No extracted source changes to commit.'
+          else
+            git commit -m 'Sync CityGrid 0.8.5-dev source and tests'
+            git push
+          fi
+
+      - name: Upload built JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: CityGrid-Forge-1.20.1-0.8.5-dev
+          path: build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 14
