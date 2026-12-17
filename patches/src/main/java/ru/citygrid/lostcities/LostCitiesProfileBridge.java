@@ -36,12 +36,9 @@ public final class LostCitiesProfileBridge {
         InterModComms.sendTo(LOST_CITIES_MOD_ID, GET_LOST_CITIES_PRE,
             () -> (Function<Object, Void>) lostCitiesPre -> {
                 try {
-                    // Invoke through Lost Cities' public API interface. The concrete
-                    // implementation is not necessarily public, so reflecting on
-                    // lostCitiesPre.getClass() can fail with IllegalAccessException.
+                    // Use the public API interface: the concrete implementation is package-private.
                     Class<?> preApi = Class.forName("mcjty.lostcities.api.ILostCitiesPre");
-                    Method register = preApi.getMethod(
-                        "registerProfileSetupCallback", Consumer.class);
+                    Method register = preApi.getMethod("registerProfileSetupCallback", Consumer.class);
                     register.invoke(lostCitiesPre, (Consumer<Object>) setup -> {
                         registerProfile(setup, "mikhaylovsk_exact",
                             "Михайловск — точная OSM-карта (размещение относительно спавна)",
@@ -57,16 +54,32 @@ public final class LostCitiesProfileBridge {
             });
     }
 
+    /**
+     * Lost Cities 1.20.1 runs its initial ProfileSetup.setupProfiles() from its
+     * constructor, before the FMLConstructModEvent IMC handshake is delivered.
+     * Our profile callback is therefore queued after the first profile dump.
+     * Re-run the public setup routine during FMLCommonSetup so the callback is
+     * applied and both profiles are added to STANDARD_PROFILES and written to
+     * config/lostcities/profiles/*.json before the world-creation GUI is used.
+     */
+    public static void finalizeProfileRegistration() {
+        try {
+            Class<?> profileSetup = Class.forName("mcjty.lostcities.config.ProfileSetup");
+            Method setupProfiles = profileSetup.getMethod("setupProfiles");
+            setupProfiles.invoke(null);
+        } catch (ReflectiveOperationException exception) {
+            throw new IllegalStateException(
+                "Не удалось записать JSON-профили CityGrid в config/lostcities/profiles", exception);
+        }
+    }
+
     private static void registerProfile(Object setup, String name, String description,
                                         String worldStyle, double cityChance) {
         try {
-            // LostCityProfileSetupImp is package-private. Use the public API
-            // interface for reflective invocation instead of the implementation class.
             Class<?> setupApi = Class.forName("mcjty.lostcities.api.ILostCityProfileSetup");
             Object profile = setupApi.getMethod("createProfile", String.class, String.class)
                 .invoke(setup, name, "default");
 
-            // LostCityProfile is exposed through ILostCityProfile.
             Class<?> profileApi = Class.forName("mcjty.lostcities.api.ILostCityProfile");
             invoke(profileApi, profile, "setDescription", new Class<?>[]{String.class}, description);
             invoke(profileApi, profile, "setWorldStyle", new Class<?>[]{String.class}, worldStyle);
