@@ -30,15 +30,24 @@ jobs:
           cp -a /tmp/citygrid-source/. .
           test -f build.gradle || { echo "::error::build.gradle was not found after extracting the source archive."; exit 1; }
           echo "Imported CityGrid 0.8.0-dev source."
-          grep -n "version" build.gradle | head -5
+
+      - name: Apply Lost Cities profile registration fix
+        shell: bash
+        run: |
+          patch="patches/src/main/java/ru/citygrid/lostcities/LostCitiesProfileBridge.java"
+          target="src/main/java/ru/citygrid/lostcities/LostCitiesProfileBridge.java"
+          test -f "$patch" || { echo "::error::Profile bridge patch is missing."; exit 1; }
+          mkdir -p "$(dirname "$target")"
+          cp "$patch" "$target"
+          echo "Applied public-interface reflection fix to Lost Cities profile bridge."
 
       - name: Diagnose Lost Cities profile registration
         shell: bash
         run: |
           echo "=== Profile registration call sites ==="
           grep -R -n -C 6 -E 'registerProfiles|GET_LOST_CITIES_PRE|InterModComms' src/main/java || true
-          echo "=== Lost Cities bridge ==="
-          sed -n '1,240p' src/main/java/ru/citygrid/lostcities/LostCitiesProfileBridge.java || true
+          echo "=== Patched Lost Cities bridge ==="
+          sed -n '1,240p' src/main/java/ru/citygrid/lostcities/LostCitiesProfileBridge.java
           echo "=== Mod metadata ==="
           cat src/main/resources/META-INF/mods.toml || true
           echo "=== Packaged profile JSON candidates ==="
