@@ -31,6 +31,14 @@ jobs:
           test -f build.gradle || { echo "::error::build.gradle was not found after extracting the source archive."; exit 1; }
           echo "Imported CityGrid 0.8.0-dev source."
 
+      - name: Apply exact-city building-centre alignment fix
+        shell: bash
+        run: |
+          test -f patches/fix_exact_city_anchor.py || { echo "::error::Exact-city anchor patch is missing."; exit 1; }
+          python patches/fix_exact_city_anchor.py
+          grep -q 'median(buildingCentersX, buildingCount)' src/main/java/ru/citygrid/map/MikhaylovskFeatureIndexLoader.java
+          echo "Verified median building-footprint anchor in exact-city loader."
+
       - name: Apply Lost Cities profile registration fix
         shell: bash
         run: |
