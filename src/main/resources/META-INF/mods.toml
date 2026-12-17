@@ -1,0 +1,38 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="citygrid"
+version="0.8.1-dev"
+displayName="CityGrid — Mikhaylovsk"
+authors="CityGrid Project"
+description='''CityGrid Mikhaylovsk addon for Lost Cities on Minecraft Forge 1.20.1. Includes two Lost Cities profiles: exact OSM map (automatic rendering with OSM-derived building facades) and procedural Mikhaylovsk city style. Terralith and Tectonic remain responsible for natural terrain.'''
+
+[[dependencies.citygrid]]
+modId="forge"
+mandatory=true
+versionRange="[47.2.0,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.citygrid]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.20.2)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.citygrid]]
+modId="sbm"
+mandatory=false
+versionRange="[3.0.1,)"
+ordering="AFTER"
+side="BOTH"
+
+[[dependencies.citygrid]]
+modId="lostcities"
+mandatory=true
+versionRange="[1,)"
+ordering="AFTER"
+side="BOTH"

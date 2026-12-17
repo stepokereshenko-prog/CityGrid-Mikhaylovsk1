@@ -1,0 +1,9 @@
+part_role,block_id,source_model_in_uploaded_jar,obj_width,obj_height,obj_depth,notes
+side_wall,sbm:stenka_293,assets/sbm/models/block/stenkagarage.obj,1.0,2.5,0.1,thin vertical wall panel; candidate for side walls
+rear_wall,sbm:stenkazad,assets/sbm/models/block/stenkagaragezad.obj,1.0,2.5,0.1,rear wall panel
+left_closed_door,sbm:vorotalzakr_1,assets/sbm/models/block/vorotagaragel001.obj,2.04,2.5,0.17,door geometry extends outside nominal block bounds; validate placement
+right_closed_door,sbm:vorotarzakr_1,assets/sbm/models/block/vorotagarager1001.obj,2.04,2.5,0.17,door geometry extends outside nominal block bounds; validate placement
+left_open_door,sbm:vorotalotkr_1,assets/sbm/models/block/vorotagaragelopen001.obj,2.04,2.5,0.17,open door variant; validate placement
+right_open_door,sbm:vorotarotkr_1,assets/sbm/models/block/vorotagarageropen1001.obj,2.04,2.5,0.17,open door variant; validate placement
+left_fronton,sbm:fronton_2ml,assets/sbm/models/block/frantongaragel.obj,2.0,0.5,0.1,fronton trim panel
+right_fronton,sbm:fronton_2mr,assets/sbm/models/block/frantongarager.obj,2.0,0.5,0.1,fronton trim panel

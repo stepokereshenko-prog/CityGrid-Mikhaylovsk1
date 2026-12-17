@@ -1,0 +1,59 @@
+{
+  "schema": "citygrid.city-config.v1",
+  "city": "Михайловск",
+  "region": "Шпаковский муниципальный округ, Ставропольский край",
+  "minecraft": {
+    "version": "1.20.1",
+    "loader": "Forge",
+    "java": 17
+  },
+  "scale": {
+    "blocks_per_meter": 0.5,
+    "description": "приблизительно 1 блок = 2 метра"
+  },
+  "coverage": "entire_city",
+  "building_detail": "realistic_exteriors_simplified_interiors",
+  "terrain": {
+    "mode": "real_dem",
+    "required_input": "satisfied",
+    "dem_file": "dem/mikhaylovsk-srtm-1arcsec.tif",
+    "source": "User-provided SRTMGL1 tiles N45E041 and N45E042",
+    "format": "GeoTIFF",
+    "crs": "EPSG:4326",
+    "resolution": "1 arc-second (approximately 30 m)",
+    "vertical_units": "metres",
+    "vertical_scale": 0.5,
+    "status": "DEM bundled; Java sampler, chunk height tiles, calibrated vertical datum and DEM edge coverage handling implemented; Forge chunk generator integration pending",
+    "note": "DEM is lower resolution than the 2 m/block city geometry; terrain sampling/interpolation is required.",
+    "java_grid_file": "dem/dem-grid.bin",
+    "grid_metadata_file": "dem/dem-grid.json",
+    "vertical_mapping": {
+      "reference_elevation_m": 397.69,
+      "base_y": 128,
+      "vertical_scale": 0.5,
+      "note": "Калибровка по статистике SRTM: p05=301 м, p50=403 м, p95=477 м; ожидаемый полный диапазон DEM 250–545 м отображается примерно в Y=54–202."
+    }
+  },
+  "generation": {
+    "mode": "region_streaming",
+    "target_region_blocks": 256,
+    "preserve_roads_and_building_alignment": true,
+    "region_index_file": "region-index.json",
+    "region_index_size_blocks": 256
+  },
+  "data_sources": {
+    "plan_geometry": "OpenStreetMap",
+    "terrain": "DEM required",
+    "imagery": "reference and validation only"
+  },
+  "attribution": "© OpenStreetMap contributors",
+  "coverage_details": {
+    "included_areas": [
+      "Михайловск",
+      "микрорайон Гармония"
+    ],
+    "harmony_included_by_user_confirmation": true,
+    "boundary_status": "pending_verified_city_boundary_or_user-approved_extent",
+    "note": "Гармония входит в целевую область проекта; точная обрезка по административной границе будет выполнена после проверки контура."
+  }
+}

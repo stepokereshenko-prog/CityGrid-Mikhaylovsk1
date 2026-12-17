@@ -1,0 +1,51 @@
+{
+  "schema": "citygrid.dem-metadata.v1",
+  "city": "Михайловск",
+  "file": "mikhaylovsk-srtm-1arcsec.tif",
+  "input_archive": "SRTMGL1_2tiles.zip",
+  "input_tiles": [
+    "N45E041.tif",
+    "N45E042.tif"
+  ],
+  "source_family": "SRTMGL1",
+  "format": "GeoTIFF",
+  "crs": "EPSG:4326",
+  "pixel_size_degrees": [
+    0.0002777777777777778,
+    0.0002777777777777778
+  ],
+  "approximate_resolution_m": 30,
+  "bounds_wgs84": {
+    "west": 41.949262533521825,
+    "south": 45.09288448249481,
+    "east": 42.1955015497584,
+    "north": 45.227754664643605
+  },
+  "clip_margin_m": 1000,
+  "width_pixels": 886,
+  "height_pixels": 486,
+  "nodata": -32768,
+  "vertical_units": "metres",
+  "elevation_statistics": {
+    "min_m": 250,
+    "max_m": 545,
+    "mean_m": 397.69,
+    "p05_m": 301.0,
+    "p50_m": 403.0,
+    "p95_m": 477.0,
+    "valid_pixels": 430596,
+    "nodata_pixels": 0
+  },
+  "sample_elevations_m": {
+    "42.027E_45.131N": 424,
+    "42.030E_45.130N": 425,
+    "42.050E_45.140N": 423,
+    "42.080E_45.150N": 400
+  },
+  "processing_notes": [
+    "Two adjacent 1-degree tiles mosaicked.",
+    "Mosaic clipped to the project OSM geometry extent with a 1000 m margin.",
+    "No nodata pixels occur inside the clipped area.",
+    "DEM is stored in geographic coordinates; a Java-side sampler and interpolation are still required."
+  ]
+}

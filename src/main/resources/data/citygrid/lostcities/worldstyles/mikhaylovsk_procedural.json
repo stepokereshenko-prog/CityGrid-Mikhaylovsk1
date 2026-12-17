@@ -1,0 +1,15 @@
+{
+  "outsidestyle": "outside",
+  "bridgesupport": "v",
+  "highwaysupport": "v",
+  "settings": {
+    "railwayavoidance": "ignore",
+    "railpartheight6": 1
+  },
+  "citystyles": [
+    {
+      "factor": 1.0,
+      "citystyle": "citygrid:mikhaylovsk_procedural"
+    }
+  ]
+}

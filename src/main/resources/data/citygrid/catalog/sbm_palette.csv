@@ -1,0 +1,16 @@
+block_id,role,description_ru,verification_note
+sbm:asfalt_1,ground,Асфальтовое покрытие дворового проезда,Registry ID verified in SbmModBlocks; blockstate has no properties
+sbm:beton,ground,Бетонная площадка и хозяйственная зона,Registry ID verified; visual use to validate in-game
+sbm:metal_zabor,fence,Металлическое ограждение двора/гаражного участка,Registry ID verified; facing variants
+sbm:kamennyzabor,fence,Альтернативное каменное ограждение,Registry ID verified; facing variants
+sbm:fonarstolb,lighting,Уличный фонарный столб,Registry ID verified; placement/collision to validate
+sbm:skamya,furniture,Скамья во дворе,Registry ID verified
+sbm:musornykonteyner,utility,Контейнер для мусора,Registry ID verified; facing variants
+sbm:stenka_293,garage_wall_candidate,Секционная стенка гаража,Registry ID verified; model references stenkagarage.obj
+sbm:stenkazad,garage_wall_candidate,Задняя стенка гаража,Registry ID verified; model references stenkagaragezad.obj
+sbm:vorotalzakr_1,garage_door_candidate,Левая закрытая часть гаражных ворот,Registry ID verified; facing variants
+sbm:vorotarzakr_1,garage_door_candidate,Правая закрытая часть гаражных ворот,Registry ID verified; facing variants
+sbm:vorotalotkr_1,garage_door_candidate,Левая открытая часть гаражных ворот,Registry ID verified; facing variants
+sbm:vorotarotkr_1,garage_door_candidate,Правая открытая часть гаражных ворот,Registry ID verified; facing variants
+sbm:fronton_2ml,garage_fronton_candidate,Левая часть гаражного фронтона,Registry ID verified; model references frantongaragel.obj
+sbm:fronton_2mr,garage_fronton_candidate,Правая часть гаражного фронтона,Registry ID verified; model references frantongarager.obj

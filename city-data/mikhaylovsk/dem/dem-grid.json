@@ -1,0 +1,13 @@
+{
+  "schema": "citygrid.dem-grid.v1",
+  "crs": "EPSG:4326",
+  "width": 886,
+  "height": 486,
+  "west": 41.94902777777777,
+  "north": 45.227916666666665,
+  "pixel_width": 0.0002777777777777778,
+  "pixel_height": 0.0002777777777777778,
+  "nodata": -32768,
+  "sample_registration": "pixel_center",
+  "binary_encoding": "signed_int16_big_endian"
+}

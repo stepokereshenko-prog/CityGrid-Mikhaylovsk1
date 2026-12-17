@@ -1,0 +1,36 @@
+{
+  "style": "standard",
+  "inherit": "citystyle_common",
+  "selectors": {
+    "buildings": [
+      {
+        "factor": 0.8,
+        "value": "building2"
+      },
+      {
+        "factor": 1.0,
+        "value": "building3"
+      },
+      {
+        "factor": 1.0,
+        "value": "building4"
+      },
+      {
+        "factor": 0.9,
+        "value": "building5"
+      },
+      {
+        "factor": 0.7,
+        "value": "building6"
+      },
+      {
+        "factor": 0.5,
+        "value": "building7"
+      },
+      {
+        "factor": 0.6,
+        "value": "building8"
+      }
+    ]
+  }
+}

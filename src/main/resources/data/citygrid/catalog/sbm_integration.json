@@ -1,0 +1,9 @@
+{
+  "mod_id": "sbm",
+  "uploaded_filename": "SBM 3.0.4.jar",
+  "mods_toml_declared_version": "3.0.1",
+  "minecraft_version": "1.20.1",
+  "integration_policy": "Keep the original SBM jar installed as a dependency. This project stores registry identifiers and metadata only; it does not redistribute SBM assets or classes.",
+  "garage_status": "Garage wall, door and fronton components were found. No clearly identified garage roof component was confirmed in the inspected garage-specific models. A complete assembled garage blueprint remains pending in-game orientation and collision validation.",
+  "yard_status": "Deterministic courtyard and garage-yard decoration layouts are generated from confirmed SBM block registry IDs. Actual Forge world placement is not yet integrated."
+}
