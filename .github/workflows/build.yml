@@ -41,6 +41,32 @@ jobs:
           cp "$patch" "$target"
           echo "Applied public-interface reflection fix to Lost Cities profile bridge."
 
+      - name: Run Lost Cities profile setup after IMC registration
+        shell: bash
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          path = Path("src/main/java/ru/citygrid/CityGridMod.java")
+          source = path.read_text(encoding="utf-8")
+          old = """    private void commonSetup(final FMLCommonSetupEvent event) {
+        // The city is packaged as mod data (functions and structure references).
+"""
+          new = """    private void commonSetup(final FMLCommonSetupEvent event) {
+        // Lost Cities processes the profile IMC during FMLConstructModEvent,
+        // after its constructor has already performed the first profile setup.
+        event.enqueueWork(LostCitiesProfileBridge::finalizeProfileRegistration);
+        // The city is packaged as mod data (functions and structure references).
+"""
+          if "LostCitiesProfileBridge::finalizeProfileRegistration" not in source:
+              if old not in source:
+                  raise SystemExit("Could not locate CityGrid commonSetup insertion point")
+              source = source.replace(old, new, 1)
+              path.write_text(source, encoding="utf-8")
+          if "LostCitiesProfileBridge::finalizeProfileRegistration" not in source:
+              raise SystemExit("Profile JSON finalization hook was not applied")
+          PY
+          grep -n -C 3 "finalizeProfileRegistration" src/main/java/ru/citygrid/CityGridMod.java
+
       - name: Ensure resource pack metadata is packaged
         shell: bash
         run: |
