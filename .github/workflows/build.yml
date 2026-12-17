@@ -2,7 +2,7 @@ name: Build CityGrid Forge mod
 
 on:
   push:
-    branches: [ main, lostcities-two-modes ]
+    branches: [ main, lostcities-two-modes, fix/profile-registration ]
     paths:
       - '**'
       - '.github/workflows/build.yml'
@@ -31,6 +31,18 @@ jobs:
           test -f build.gradle || { echo "::error::build.gradle was not found after extracting the source archive."; exit 1; }
           echo "Imported CityGrid 0.8.0-dev source."
           grep -n "version" build.gradle | head -5
+
+      - name: Diagnose Lost Cities profile registration
+        shell: bash
+        run: |
+          echo "=== Profile registration call sites ==="
+          grep -R -n -C 6 -E 'registerProfiles|GET_LOST_CITIES_PRE|InterModComms' src/main/java || true
+          echo "=== Lost Cities bridge ==="
+          sed -n '1,240p' src/main/java/ru/citygrid/lostcities/LostCitiesProfileBridge.java || true
+          echo "=== Mod metadata ==="
+          cat src/main/resources/META-INF/mods.toml || true
+          echo "=== Packaged profile JSON candidates ==="
+          find src/main/resources -type f | grep -Ei 'profile|lostcities' || true
 
       - name: Fix Java lambda capture in terrain probe
         shell: bash
