@@ -5,6 +5,7 @@ on:
     branches: [ feature/urban-visuals-0.8.5 ]
     paths:
       - 'CityGrid-Mikhaylovsk-Forge-1.20.1-0.8.5-dev-source.zip'
+      - '.github/workflows/sync-source.yml'
 
 permissions:
   contents: write
